@@ -477,6 +477,38 @@ font-size: 16px; </string>
      <set>Qt::AlignCenter</set>
     </property>
    </widget>
+   <widget class="QPushButton" name="btn_reset">
+    <property name="geometry">
+     <rect>
+      <x>240</x>
+      <y>16</y>
+      <width>81</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QPushButton {
+	background-color:#C0392B;
+    color: white;                  /* 白字 */
+    padding: 4px 10px;             /* 內距 */
+    font-size: 14px;               /* 字體大小 */
+}
+
+QPushButton:hover {
+    background-color: #E74C3C;     /* 滑鼠移上去變色 */
+}
+
+QPushButton:disabled {
+    background-color: #4A4A4A;
+    color: #BDBDBD;
+    border: 1px solid #666666;
+}
+</string>
+    </property>
+    <property name="text">
+     <string>重置</string>
+    </property>
+   </widget>
    <widget class="QComboBox" name="cmb_env">
     <property name="geometry">
      <rect>
@@ -499,12 +531,12 @@ QComboBox QAbstractItemView {
     </property>
     <item>
      <property name="text">
-      <string>內環</string>
+      <string>外環</string>
      </property>
     </item>
     <item>
      <property name="text">
-      <string>外環</string>
+      <string>內環</string>
      </property>
     </item>
    </widget>

@@ -219,6 +219,26 @@ class Ui_MainWindow(object):
         self.lbl_status_v2.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_status_v2.setAlignment(Qt.AlignCenter)
+        self.btn_reset = QPushButton(self.centralwidget)
+        self.btn_reset.setObjectName(u"btn_reset")
+        self.btn_reset.setGeometry(QRect(240, 16, 81, 28))
+        self.btn_reset.setStyleSheet(u"QPushButton {\n"
+"	background-color:#C0392B;\n"
+"    color: white;                  /* \u767d\u5b57 */\n"
+"    padding: 4px 10px;             /* \u5167\u8ddd */\n"
+"    font-size: 14px;               /* \u5b57\u9ad4\u5927\u5c0f */\n"
+"}\n"
+"\n"
+"QPushButton:hover {\n"
+"    background-color: #E74C3C;     /* \u6ed1\u9f20\u79fb\u4e0a\u53bb\u8b8a\u8272 */\n"
+"}\n"
+"\n"
+"QPushButton:disabled {\n"
+"    background-color: #4A4A4A;\n"
+"    color: #BDBDBD;\n"
+"    border: 1px solid #666666;\n"
+"}\n"
+"")
         self.cmb_env = QComboBox(self.centralwidget)
         self.cmb_env.addItem("")
         self.cmb_env.addItem("")
@@ -254,6 +274,7 @@ class Ui_MainWindow(object):
         self.btn_close_notify.setText(QCoreApplication.translate("MainWindow", u"\u95dc\u9589\u901a\u77e5", None))
         self.groupBox.setTitle(QCoreApplication.translate("MainWindow", u"\u6d3e\u9001\u4efb\u52d9", None))
         self.btn_delete_task_db.setText(QCoreApplication.translate("MainWindow", u"\u53d6\u6d88\u4efb\u52d9", None))
+        self.btn_reset.setText(QCoreApplication.translate("MainWindow", u"\u91cd\u7f6e", None))
         self.btn_add_task_db.setText(QCoreApplication.translate("MainWindow", u"\u65b0\u589e\u4efb\u52d9", None))
         self.label_4.setText(QCoreApplication.translate("MainWindow", u"\u4efb\u52d9\u5167\u5bb9", None))
         self.label_6.setText(QCoreApplication.translate("MainWindow", u"\u4efb\u52d9 ID", None))
@@ -262,8 +283,8 @@ class Ui_MainWindow(object):
         self.label_5.setText(QCoreApplication.translate("MainWindow", u"\u624b\u8853\u5ba407", None))
         self.lbl_status_v1.setText("")
         self.lbl_status_v2.setText("")
-        self.cmb_env.setItemText(0, QCoreApplication.translate("MainWindow", u"\u5167\u74b0", None))
-        self.cmb_env.setItemText(1, QCoreApplication.translate("MainWindow", u"\u5916\u74b0", None))
+        self.cmb_env.setItemText(0, QCoreApplication.translate("MainWindow", u"\u5916\u74b0", None))
+        self.cmb_env.setItemText(1, QCoreApplication.translate("MainWindow", u"\u5167\u74b0", None))
 
     # retranslateUi
 
