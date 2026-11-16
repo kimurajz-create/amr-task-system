@@ -171,8 +171,6 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         # signals
         self.btn_add_task_db.clicked.connect(self.on_create_task_db_clicked)
         self.btn_delete_task_db.clicked.connect(self.on_delete_task_db_clicked)
-        self.btn_reset.clicked.connect(self.on_reset_clicked)
-        self._reset_busy = False
         # 延遲 50 毫秒後只執行一次 self.init_data（通常用在 UI 初始化完成後再跑邏輯），先把畫面抓出來，再去抓資料避免卡頓
         QTimer.singleShot(50, self.init_data)
 
@@ -273,12 +271,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         top_bar_layout.setSpacing(12)
         top_bar_layout.addWidget(self.label_5)
         top_bar_layout.addWidget(self.cmb_env)
-        top_bar_layout.addWidget(self.btn_reset)
         top_bar_layout.addStretch(1)
 
         self.label_5.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.cmb_env.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
-        self.btn_reset.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
 
         content_layout = QHBoxLayout()
         content_layout.setSpacing(12)
@@ -574,77 +570,6 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.log(f"🗑 任務 {task_id} 已刪除")
 
-    # ===== 重置（同中央調度：清錯誤、清佇列、降柱、James_Reset_All）======
-    def apply_mir_ip_from_config(self):
-        """用目前環境 configs 的 MIR_IP 覆寫 functions.MIR_IP。"""
-        mir_ip = str((self.config or {}).get("MIR_IP") or "").strip().rstrip("/")
-        if not mir_ip:
-            raise ValueError("目前環境設定沒有 MIR_IP")
-        functions.MIR_IP = mir_ip
-        return mir_ip
-
-    def on_reset_clicked(self):
-        if self._reset_busy:
-            QMessageBox.information(self, "重置進行中", "重置尚未完成，請稍候。")
-            return
-
-        env_name = getattr(self, "env", None) or self.cmb_env.currentText()
-        reply = QMessageBox.question(
-            self,
-            "確認重置",
-            (
-                f"將重置目前「{env_name}」機器人：\n"
-                "清除錯誤、清空任務佇列、降下頂升柱，並派送 James_Reset_All。\n"
-                "此動作會影響該環所有手術室，確定要繼續？"
-            ),
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
-        )
-        if reply != QMessageBox.Yes:
-            return
-
-        self._reset_busy = True
-        self.btn_reset.setEnabled(False)
-        self.log(f"🔁 開始重置（{env_name}）...")
-
-        worker = DBWorker(self._run_reset_mir_complete)
-        self.workers.append(worker)
-        worker.finished.connect(self.on_reset_success)
-        worker.error.connect(self.on_reset_error)
-        worker.finished.connect(lambda: self._cleanup_worker(worker))
-        worker.error.connect(lambda: self._cleanup_worker(worker))
-        worker.start()
-
-    def _run_reset_mir_complete(self):
-        import reset_all
-
-        mir_ip = self.apply_mir_ip_from_config()
-        if mir_ip.startswith("http://") or mir_ip.startswith("https://"):
-            reset_all.API_URL = f"{mir_ip}/api/v2.0.0"
-        else:
-            reset_all.API_URL = f"http://{mir_ip}/api/v2.0.0"
-
-        headers = functions.get_auth_headers()
-        headers["Accept-Language"] = "en-US"
-        reset_all.HEADERS = headers
-
-        ok = reset_all.reset_mir_complete()
-        if not ok:
-            raise RuntimeError("重置流程未成功完成，請查看主控台訊息。")
-        return mir_ip
-
-    def on_reset_success(self, mir_ip):
-        self._reset_busy = False
-        self.btn_reset.setEnabled(True)
-        self.log(f"✅ 重置完成（{mir_ip}）")
-        QMessageBox.information(self, "重置完成", "機器人重置流程已完成。")
-
-    def on_reset_error(self, err):
-        self._reset_busy = False
-        self.btn_reset.setEnabled(True)
-        self.log(f"❌ 重置失敗: {err}")
-        QMessageBox.warning(self, "重置失敗", str(err))
-
     # ====== log ======
     def log(self, text):
         from datetime import datetime
@@ -889,10 +814,6 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         with open(config_path, "r", encoding="utf-8") as f:
             self.config = json.load(f)
         self.apply_room_display_text()
-        try:
-            self.apply_mir_ip_from_config()
-        except Exception as exc:
-            print(f"[env] MIR_IP 未更新: {exc}")
         self.last_task_id = None
         self.last_status = None
         self.last_notified_task_id = None
