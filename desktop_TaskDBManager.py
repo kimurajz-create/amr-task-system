@@ -103,7 +103,16 @@ class TaskDBManager:
         """
         result = self._execute_query(query, (room_id,), fetch=True)
         return result[0] if result else None
-    
+
+    def get_active_task_queue(self):
+        """讀取尚未結束的任務，依派車順序排列。只讀，不改狀態。"""
+        query = """
+        SELECT id, sequence, status, room_id, start_point, target_point, mission_content
+        FROM tasks
+        WHERE status IN ('Pending', 'Executing')
+        ORDER BY sequence ASC, id ASC
+        """
+        return self._execute_query(query, fetch=True) or []
 
     # =========================
     #    刪除任務

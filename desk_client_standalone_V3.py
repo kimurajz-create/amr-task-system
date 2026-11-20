@@ -68,6 +68,95 @@ from PySide6.QtCore import QThread, Signal
 import ui_desk_client
 print(ui_desk_client.__file__)
 
+# 車子狀態每 8 秒查一次，單次逾時 3 秒。不跟中央台的 0.3 秒地圖輪詢。
+VEHICLE_POLL_MS = 8000
+
+ROOM_TASK_STATUS_ZH = {
+    "Pending": "等待中",
+    "Executing": "執行中",
+    "Completed": "已完成",
+    "Aborted": "已中止",
+}
+
+VEHICLE_STATE_ZH = {
+    "Starting": "啟動中",
+    "ShuttingDown": "關機中",
+    "Ready": "就緒",
+    "Pause": "暫停",
+    "Executing": "執行中",
+    "Aborted": "已中止",
+    "GoalReached": "已到達",
+    "Docked": "已對接",
+    "Docking": "對接中",
+    "EmergencyStop": "緊急停止",
+    "ManualControl": "手動控制",
+    "Error": "錯誤",
+}
+
+VEHICLE_MISSION_ZH = (
+    ("Waiting for obstacles to be removed", "等待障礙物移除"),
+    ("Waiting for new missions", "等待新任務"),
+    ("Waiting for MiR to finish the task", "等待機器人完成任務"),
+    ("Emergency stop", "緊急停止"),
+    ("Charging", "充電中"),
+    ("Obstacle detected", "偵測到障礙物"),
+)
+
+
+def format_room_task_line(task, queue):
+    if not task:
+        return "本室任務：目前沒有任務"
+    status = ROOM_TASK_STATUS_ZH.get(task.get("status"), task.get("status") or "未知")
+    route = f"{task.get('start_point') or '—'} → {task.get('target_point') or '—'}"
+    parts = [status, route]
+    mission = task.get("mission_content") or ""
+    if mission:
+        parts.append(mission)
+    if task.get("status") in ("Pending", "Executing"):
+        rank = queue_rank_for_task(queue, task.get("id"))
+        if rank:
+            parts.append(f"排第 {rank} 位")
+    return "本室任務：" + "｜".join(parts)
+
+
+def queue_rank_for_task(queue, task_id):
+    if not queue or task_id is None:
+        return None
+    for index, row in enumerate(queue, start=1):
+        if row.get("id") == task_id:
+            return index
+    return None
+
+
+def format_queue_item(row, index, room_id):
+    status = ROOM_TASK_STATUS_ZH.get(row.get("status"), row.get("status") or "未知")
+    owner = "本室" if str(row.get("room_id")) == str(room_id) else str(row.get("room_id") or "—")
+    route = f"{row.get('start_point') or '—'} → {row.get('target_point') or '—'}"
+    mission = row.get("mission_content") or ""
+    text = f"{index}. {owner}  {status}  {route}"
+    if mission:
+        text += f"  {mission}"
+    text += f"  #{row.get('id')}"
+    return text
+
+
+def format_vehicle_status_line(state_text, mission_text):
+    state = VEHICLE_STATE_ZH.get(state_text, state_text or "未知")
+    mission = translate_vehicle_mission(mission_text)
+    if mission:
+        return f"全車狀態：{state}｜{mission}"
+    return f"全車狀態：{state}"
+
+
+def translate_vehicle_mission(mission_text):
+    text = str(mission_text or "").strip()
+    if not text:
+        return ""
+    for source, translated in VEHICLE_MISSION_ZH:
+        if source.lower() in text.lower():
+            return translated
+    return text
+
 
 class DBWorker(QThread):
     """
@@ -134,6 +223,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.workers = []          # ⭐ 管理所有 thread（避免被 Python GC 回收 → crash）
         self.polling_busy = False  # ⭐ 防止 polling 重疊（避免同時多個 DB 查詢）
+        self.vehicle_poll_busy = False
+        self._vehicle_generation = 0
+        self._vehicle_ok = None
 
         # ⚠️ 若沒有這兩個：
         # - 會出現 QThread destroyed while running
@@ -269,9 +361,26 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         top_bar_layout = QHBoxLayout()
         top_bar_layout.setSpacing(12)
+        self.lbl_vehicle_light = QLabel("車子連線查詢中")
+        self.lbl_vehicle_light.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.lbl_vehicle_status = QLabel("全車狀態：查詢中")
+        self.lbl_vehicle_status.setWordWrap(True)
+        self.lbl_room_task = QLabel("本室任務：查詢中")
+        self.lbl_room_task.setWordWrap(True)
+        self.lbl_queue_title = QLabel("待執行清單（只讀）")
+        self.list_pending_tasks = QListWidget()
+        self.list_pending_tasks.setSelectionMode(QListWidget.NoSelection)
+        self.list_pending_tasks.setFocusPolicy(Qt.NoFocus)
+        self.list_pending_tasks.setEditTriggers(QListWidget.NoEditTriggers)
+        self.list_pending_tasks.setMinimumHeight(140)
+        for label in (self.lbl_vehicle_status, self.lbl_room_task, self.lbl_queue_title, self.lbl_vehicle_light):
+            label.setStyleSheet("color: white; font-size: 16px;")
+        self.lbl_queue_title.setStyleSheet("color: white; font-size: 18px;")
+
         top_bar_layout.addWidget(self.label_5)
         top_bar_layout.addWidget(self.cmb_env)
         top_bar_layout.addStretch(1)
+        top_bar_layout.addWidget(self.lbl_vehicle_light)
 
         self.label_5.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.cmb_env.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
@@ -289,6 +398,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         left_panel_layout = QVBoxLayout(self.frame_notify_left)
         left_panel_layout.setContentsMargins(24, 24, 24, 24)
         left_panel_layout.addWidget(self.frame_notify, 1)
+        left_panel_layout.addWidget(self.lbl_room_task)
 
         self.frame_notify.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.frame_notify.setMinimumSize(320, 240)
@@ -313,7 +423,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         right_panel_layout.setContentsMargins(0, 0, 0, 0)
         right_panel_layout.addWidget(self.groupBox)
 
-        self.groupBox.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.groupBox.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
         group_layout = QVBoxLayout(self.groupBox)
         group_layout.setContentsMargins(18, 28, 18, 18)
         group_layout.setSpacing(10)
@@ -356,13 +466,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         right_column_layout = QVBoxLayout()
         right_column_layout.setSpacing(10)
-        right_column_layout.addWidget(self.frame_notify_right, 1)
+        right_column_layout.addWidget(self.frame_notify_right)
+        right_column_layout.addWidget(self.lbl_queue_title)
+        right_column_layout.addWidget(self.list_pending_tasks, 1)
         right_column_layout.addLayout(status_layout)
 
         content_layout.addWidget(self.frame_notify_left, 3)
         content_layout.addLayout(right_column_layout, 2)
 
         self.central_layout.addLayout(top_bar_layout)
+        self.central_layout.addWidget(self.lbl_vehicle_status)
         self.central_layout.addLayout(content_layout, 1)
         self.central_layout.addWidget(self.txt_log)
 
@@ -657,10 +770,40 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     def get_task_data(self):
         room_id = self.config["ROOM_ID"]
-        return self.db_manager.get_latest_task_for_room(room_id)
-    
+        latest = self.db_manager.get_latest_task_for_room(room_id)
+        queue = self.db_manager.get_active_task_queue()
+        return {"latest": latest, "queue": queue}
+
+    def _unpack_task_payload(self, payload):
+        if isinstance(payload, dict) and "latest" in payload:
+            return payload.get("latest"), payload.get("queue")
+        return payload, None
+
+    def _render_room_task_status(self, task, queue):
+        self.lbl_room_task.setText(format_room_task_line(task, queue))
+
+    def _render_pending_queue(self, queue):
+        room_id = self.config.get("ROOM_ID")
+        self.list_pending_tasks.clear()
+        if not queue:
+            item = QListWidgetItem("目前沒有待執行任務")
+            item.setFlags(Qt.NoItemFlags)
+            self.list_pending_tasks.addItem(item)
+            return
+        for index, row in enumerate(queue, start=1):
+            item = QListWidgetItem(format_queue_item(row, index, room_id))
+            item.setFlags(Qt.NoItemFlags)
+            if str(row.get("room_id")) == str(room_id):
+                item.setBackground(QColor("#1E70BF"))
+                item.setForeground(QColor("white"))
+            self.list_pending_tasks.addItem(item)
+
     # ====== 處理任務結果 ======
-    def handle_task_result(self, task):
+    def handle_task_result(self, payload):
+        task, queue = self._unpack_task_payload(payload)
+        self._render_room_task_status(task, queue)
+        if queue is not None:
+            self._render_pending_queue(queue)
 
         room_id = self.config["ROOM_ID"]
         # debug worker 數量狂疊加會當掉
@@ -733,6 +876,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.db_manager.mark_room_error(self.config["ROOM_ID"], "DB_ERROR")  # ⭐ 新增
             self.db_error = True    
         self._set_status_light(self.lbl_status_v1, False, "資料庫連線異常")
+        if hasattr(self, "lbl_room_task"):
+            self.lbl_room_task.setText("本室任務：資料庫連線異常")
+            self.list_pending_tasks.clear()
+            item = QListWidgetItem("清單暫時無法更新")
+            item.setFlags(Qt.NoItemFlags)
+            self.list_pending_tasks.addItem(item)
 
 
 
@@ -813,6 +962,15 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         with open(config_path, "r", encoding="utf-8") as f:
             self.config = json.load(f)
+        functions.MIR_IP = self.config.get("MIR_IP") or functions.MIR_IP
+        self._vehicle_generation += 1
+        self._vehicle_ok = None
+        if hasattr(self, "lbl_room_task"):
+            self.lbl_room_task.setText("本室任務：查詢中")
+            self.list_pending_tasks.clear()
+            self.lbl_vehicle_status.setText("全車狀態：查詢中")
+            self.lbl_vehicle_light.setText("車子連線查詢中")
+        self._start_vehicle_poll()
         self.apply_room_display_text()
         self.last_task_id = None
         self.last_status = None
@@ -863,7 +1021,73 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.poll_timer.stop()
         # 開始新的 timer
         self.poll_timer.start(self.config["POLL_INTERVAL"])
-        
+
+    def _start_vehicle_poll(self):
+        if not hasattr(self, "vehicle_timer"):
+            self.vehicle_timer = QTimer(self)
+            self.vehicle_timer.setInterval(VEHICLE_POLL_MS)
+            self.vehicle_timer.timeout.connect(self.schedule_vehicle_status_refresh)
+        self.vehicle_timer.start()
+        QTimer.singleShot(200, self.schedule_vehicle_status_refresh)
+
+    def schedule_vehicle_status_refresh(self):
+        if self.vehicle_poll_busy or not getattr(self, "config", None):
+            return
+        mir_ip = self.config.get("MIR_IP")
+        if not mir_ip:
+            self._apply_vehicle_offline()
+            return
+        functions.MIR_IP = mir_ip
+        self.vehicle_poll_busy = True
+        generation = self._vehicle_generation
+        worker = DBWorker(
+            functions.fetch_vehicle_status_brief,
+            functions.DESKTOP_VEHICLE_TIMEOUT_SECONDS,
+            mir_ip,
+        )
+        self._vehicle_worker = worker
+        self.workers.append(worker)
+        worker.finished.connect(lambda result, g=generation: self._apply_vehicle_status(result, g))
+        worker.error.connect(lambda _err, g=generation: self._apply_vehicle_offline(g))
+        worker.finished.connect(lambda: self._cleanup_vehicle_worker(worker))
+        worker.error.connect(lambda: self._cleanup_vehicle_worker(worker))
+        worker.start()
+
+    def _cleanup_vehicle_worker(self, worker):
+        if worker in self.workers:
+            self.workers.remove(worker)
+        if getattr(self, "_vehicle_worker", None) is worker:
+            self._vehicle_worker = None
+            self.vehicle_poll_busy = False
+
+    def _apply_vehicle_status(self, status, generation=None):
+        if generation is not None and generation != self._vehicle_generation:
+            return
+        if not isinstance(status, dict):
+            self._apply_vehicle_offline(generation)
+            return
+        self._set_vehicle_light(True)
+        self.lbl_vehicle_status.setText(
+            format_vehicle_status_line(status.get("state_text"), status.get("mission_text"))
+        )
+
+    def _apply_vehicle_offline(self, generation=None):
+        if generation is not None and generation != self._vehicle_generation:
+            return
+        self._set_vehicle_light(False)
+        self.lbl_vehicle_status.setText("全車狀態：連線中斷")
+
+    def _set_vehicle_light(self, is_ok):
+        if self._vehicle_ok is not None and self._vehicle_ok != is_ok:
+            self.log("車子連線已恢復" if is_ok else "車子連線中斷")
+        elif self._vehicle_ok is None and not is_ok:
+            self.log("車子連線中斷")
+        self._vehicle_ok = is_ok
+        self._set_status_light(
+            self.lbl_vehicle_light,
+            is_ok,
+            "車子連線正常" if is_ok else "車子連線異常",
+        )
 
 
     # 寫內外環防呆 function 
