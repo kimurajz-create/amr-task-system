@@ -158,7 +158,7 @@ SELECTED_MAP_POINT_BUTTON_STYLE = (
     "   border: none;\n"
     "   background-color: #33B1FF;\n"
     "   color: black;\n"
-    "   font-size: 13px;\n"
+    "   font-size: 20px;\n"
     "   font-weight: 600;\n"
     "   padding: 4px 8px;\n"
     "}\n"
@@ -1543,7 +1543,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         #    這個 QFrame 包含了您設計的標題文字和最小化/最大化/關閉按鈕。
         self.titleBarFrame = self._create_title_bar_frame()
         self.titleBarFrame.setObjectName("CustomTitleFrame")
-        self.titleBarFrame.setFixedHeight(40)
+        self.titleBarFrame.setFixedHeight(56)
         
         # 2. 創建 QToolBar 作為客製化標題列的容器
         #    QToolBar 是 QMainWindow 專門用於功能區的標準元件，不會干擾 centralWidget。
@@ -1580,10 +1580,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.last_mission_text = None
         self.current_mission_text = ""
         # Make room for a two-line status area: Status + Mission.
-        self.label_Status_1.setMinimumWidth(520)
-        self.label_Status_1.setMaximumWidth(900)
-        self.label_Status_1.setMinimumHeight(68)
-        self.label_Status_1.setMaximumHeight(80)
+        self.label_Status_1.setMinimumWidth(480)
+        self.label_Status_1.setMaximumWidth(560)
+        self.label_Status_1.setMinimumHeight(72)
+        self.label_Status_1.setMaximumHeight(84)
         self.label_Status_1.setWordWrap(True)
         self.label_Status_1.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         self._adjust_status_area_layout()
@@ -1911,7 +1911,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         """創建並佈局客製化標題列的框架和元件"""
         frame = QFrame()
         frame.setObjectName("CustomTitleFrame") # 名字很重要，用於 QSS 和事件判斷
-        frame.setFixedHeight(40) 
+        frame.setFixedHeight(56) 
         
         title_layout = QHBoxLayout(frame)
         title_layout.setContentsMargins(10, 0, 0, 0) 
@@ -1946,12 +1946,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.connectionStatusLight = QLabel()
         self.connectionStatusLight.setObjectName("connectionStatusLight")
-        self.connectionStatusLight.setFixedSize(14, 14)
+        self.connectionStatusLight.setFixedSize(22, 22)
         self.connectionStatusLight.setToolTip("連線狀態")
 
         self.connectionLogButton = QPushButton("連線紀錄")
         self.connectionLogButton.setObjectName("connectionLogButton")
-        self.connectionLogButton.setFixedHeight(28)
+        self.connectionLogButton.setFixedHeight(44)
         self.connectionLogButton.setToolTip("開啟或匯出 MiR 連線斷線紀錄")
         self.connectionLogButton.clicked.connect(self.on_connection_log_clicked)
         
@@ -2054,16 +2054,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         #connectionStatusLabel {
             color: #d8dee6;
-            font-size: 12pt;
-            font-weight: 500;
+            font-size: 18pt;
+            font-weight: 600;
         }
 
         #connectionStatusLight {
-            min-width: 14px;
-            max-width: 14px;
-            min-height: 14px;
-            max-height: 14px;
-            border-radius: 7px;
+            min-width: 22px;
+            max-width: 22px;
+            min-height: 22px;
+            max-height: 22px;
+            border-radius: 11px;
             border: 1px solid #222;
         }
 
@@ -2071,10 +2071,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             color: #d8dee6;
             background-color: #4a4a4a;
             border: 1px solid #666;
-            border-radius: 4px;
-            padding: 2px 10px;
-            font-size: 10pt;
-            font-weight: 500;
+            border-radius: 6px;
+            padding: 4px 16px;
+            font-size: 16pt;
+            font-weight: 600;
         }
 
         #connectionLogButton:hover {
@@ -2125,6 +2125,19 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         QStackedWidget, QWidget#DesignerCentralWidget { 
             background-color: #1E1E1E; 
             color: #ccc;
+        }
+
+        QMessageBox, QDialog, QInputDialog, QFileDialog {
+            font-size: 20px;
+        }
+        QMessageBox QLabel, QInputDialog QLabel {
+            font-size: 22px;
+            color: white;
+        }
+        QMessageBox QPushButton, QDialog QPushButton, QInputDialog QPushButton {
+            font-size: 20px;
+            min-height: 44px;
+            min-width: 96px;
         }
         """
         self.setStyleSheet(qss)
@@ -2317,7 +2330,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             label_text = f"{label_text}\nMission: {self.current_mission_text}"
 
         self.label_Status_1.setText(label_text)
-        self.label_Status_1.setStyleSheet(f"color: {color}; font-size: 24px;")
+        self.label_Status_1.setStyleSheet(f"color: {color}; font-size: 32px;")
 
     def _update_status_label_legacy_v2(self, state_id):
         # 將 MiR state_id 轉成人看得懂的狀態文字與顏色。
@@ -2344,7 +2357,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             label_text = f"{label_text}\nMission: {self.current_mission_text}"
 
         self.label_Status_1.setText(label_text)
-        self.label_Status_1.setStyleSheet(f"color: {color}; font-size: 24px;")
+        self.label_Status_1.setStyleSheet(f"color: {color}; font-size: 32px;")
 
     def _update_status_label(self, state_id):
         # Final status renderer used by the UI: line 1 = robot state, line 2 = mission text.
@@ -2355,30 +2368,32 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.label_Status_1.setText(label_text)
         self.label_Status_1.setStyleSheet(
-            f"color: {state_ui['label_color']}; font-size: 24px;"
+            f"color: {state_ui['label_color']}; font-size: 32px;"
         )
         self.label_Status_1.setToolTip(f"任務: {mission_line}")
 
     def _adjust_status_area_layout(self):
-        # Expand the status container so the second "Mission" line is not clipped.
-        self.horizontalLayoutWidget_5.setGeometry(QRect(1220, 60, 661, 86))
+        # 地圖縮窄後，右邊整塊左移並加寬，列高配合 28px 文字。
+        self.horizontalLayoutWidget_6.setGeometry(QRect(1090, 0, 800, 72))
+        self.horizontalLayoutWidget_5.setGeometry(QRect(1090, 76, 800, 88))
 
-        # Push the controls below the status area downward to avoid overlap.
-        # Taller rows (66) for enlarged start/destination/mission fields.
-        self.horizontalLayoutWidget_4.setGeometry(QRect(1220, 155, 561, 66))
-        self.btn_SelectStart.setGeometry(QRect(1790, 173, 91, 30))
+        self.horizontalLayoutWidget_4.setGeometry(QRect(1090, 172, 660, 80))
+        self.btn_SelectStart.setGeometry(QRect(1760, 184, 120, 56))
 
-        self.horizontalLayoutWidget_2.setGeometry(QRect(1220, 232, 559, 66))
-        self.btn_SelectDestination.setGeometry(QRect(1790, 250, 91, 30))
+        self.horizontalLayoutWidget_2.setGeometry(QRect(1090, 260, 660, 80))
+        self.btn_SelectDestination.setGeometry(QRect(1760, 272, 120, 56))
 
-        self.horizontalLayoutWidget.setGeometry(QRect(1220, 309, 561, 66))
+        self.horizontalLayoutWidget.setGeometry(QRect(1090, 348, 790, 80))
 
-        self.btn_Emergency_Cut_Line.setGeometry(QRect(1220, 400, 316, 56))
-        self.btn_Add_New_Mission.setGeometry(QRect(1560, 400, 316, 56))
-        self.btn_StartMission.setGeometry(QRect(1740, 500, 31, 30))
-        self.btn_StopMission1.setGeometry(QRect(1780, 500, 31, 30))
-        self.lineEdit_PendingMission.setGeometry(QRect(1220, 480, 224, 40))
-        self.frame_pending_mission_list.setGeometry(QRect(1200, 545, 656, 466))
+        self.btn_Emergency_Cut_Line.setGeometry(QRect(1090, 440, 385, 64))
+        self.btn_Add_New_Mission.setGeometry(QRect(1485, 440, 385, 64))
+        self.lineEdit_PendingMission.setGeometry(QRect(1090, 516, 420, 48))
+        self.btn_StartMission.setGeometry(QRect(1768, 518, 48, 44))
+        self.btn_StopMission1.setGeometry(QRect(1824, 518, 48, 44))
+        self.btn_StartMission.setIconSize(QSize(28, 28))
+        self.btn_StopMission1.setIconSize(QSize(28, 28))
+        self.frame_pending_mission_list.setGeometry(QRect(1090, 572, 790, 440))
+        self.tableWidget_pending_mission_list.setGeometry(QRect(0, 0, 790, 440))
 
     def _clear_map_marker_widgets(self):
         for marker_id, marker_widget in self.map_marker_widgets.items():
@@ -2642,7 +2657,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         color = "#2ECC71" if connected else "#E74C3C"
         tip = "已連線" if connected else "離線"
         self.connectionStatusLight.setStyleSheet(
-            f"background-color: {color}; border-radius: 7px; border: 1px solid #222;"
+            f"background-color: {color}; border-radius: 11px; border: 1px solid #222;"
         )
         self.connectionStatusLight.setToolTip(tip)
         if hasattr(self, "connectionStatusLabel"):
