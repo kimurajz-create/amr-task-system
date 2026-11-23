@@ -83,8 +83,8 @@ class Ui_MainWindow(object):
         self.lineEdit_PendingMission.setGeometry(QRect(1220, 440, 224, 40))
         sizePolicy.setHeightForWidth(self.lineEdit_PendingMission.sizePolicy().hasHeightForWidth())
         self.lineEdit_PendingMission.setSizePolicy(sizePolicy)
-        self.lineEdit_PendingMission.setMinimumSize(QSize(224, 40))
-        self.lineEdit_PendingMission.setMaximumSize(QSize(224, 40))
+        self.lineEdit_PendingMission.setMinimumSize(QSize(320, 48))
+        self.lineEdit_PendingMission.setMaximumSize(QSize(460, 52))
         font1 = QFont()
         font1.setFamilies([u"Noto Sans TC"])
         self.lineEdit_PendingMission.setFont(font1)
@@ -101,40 +101,44 @@ class Ui_MainWindow(object):
         self.horizontalLayout_2.setContentsMargins(0, 0, 0, 0)
         font_field_label = QFont()
         font_field_label.setFamilies([u"Noto Sans TC"])
-        font_field_label.setPointSize(20)
+        font_field_label.setPointSize(28)
         font_field_label.setBold(True)
         font_field_combo = QFont()
         font_field_combo.setFamilies([u"Noto Sans TC"])
-        font_field_combo.setPointSize(20)
+        font_field_combo.setPointSize(28)
         font_field_combo.setBold(True)
         combo_field_stylesheet = (
             u"QComboBox {\n"
             "    color: white;\n"
-            "    font-size: 20px;\n"
+            "    font-size: 28px;\n"
             "    font-weight: 700;\n"
             "    background-color:#393939;\n"
             "}\n"
             "\n"
             "QComboBox QLineEdit {\n"
             "    color: white;\n"
-            "    font-size: 20px;\n"
+            "    font-size: 28px;\n"
             "    font-weight: 700;\n"
             "}\n"
             "\n"
             "QComboBox QAbstractItemView {\n"
             "    background-color: #1E70BF;\n"
             "    color: white;\n"
-            "    font-size: 20px;\n"
+            "    font-size: 28px;\n"
             "    font-weight: 700;\n"
+            "}\n"
+            "QComboBox QAbstractItemView::item {\n"
+            "    min-height: 48px;\n"
+            "    padding: 8px;\n"
             "}"
         )
         self.label = QLabel(self.horizontalLayoutWidget_2)
         self.label.setObjectName(u"label")
-        self.label.setMinimumSize(QSize(200, 36))
-        self.label.setMaximumSize(QSize(200, 36))
+        self.label.setMinimumSize(QSize(220, 56))
+        self.label.setMaximumSize(QSize(240, 64))
         self.label.setFont(font_field_label)
         self.label.setStyleSheet(u"color: white;\n"
-"font-size: 20px;\n"
+"font-size: 28px;\n"
 "font-weight: 700;")
         self.label.setAlignment(Qt.AlignLeading|Qt.AlignLeft|Qt.AlignVCenter)
 
@@ -142,8 +146,8 @@ class Ui_MainWindow(object):
 
         self.cmb_location = QComboBox(self.horizontalLayoutWidget_2)
         self.cmb_location.setObjectName(u"cmb_location")
-        self.cmb_location.setMinimumSize(QSize(349, 54))
-        self.cmb_location.setMaximumSize(QSize(349, 54))
+        self.cmb_location.setMinimumSize(QSize(420, 68))
+        self.cmb_location.setMaximumSize(QSize(560, 68))
         self.cmb_location.setFont(font_field_combo)
         self.cmb_location.setStyleSheet(combo_field_stylesheet)
         self.cmb_location.setEditable(True)
@@ -159,11 +163,11 @@ class Ui_MainWindow(object):
         self.horizontalLayout.setContentsMargins(0, 0, 0, 0)
         self.label_3 = QLabel(self.horizontalLayoutWidget)
         self.label_3.setObjectName(u"label_3")
-        self.label_3.setMinimumSize(QSize(200, 36))
-        self.label_3.setMaximumSize(QSize(200, 36))
+        self.label_3.setMinimumSize(QSize(220, 56))
+        self.label_3.setMaximumSize(QSize(240, 64))
         self.label_3.setFont(font_field_label)
         self.label_3.setStyleSheet(u"color: white;\n"
-"font-size: 20px;\n"
+"font-size: 28px;\n"
 "font-weight: 700;")
         self.label_3.setAlignment(Qt.AlignLeading|Qt.AlignLeft|Qt.AlignVCenter)
 
@@ -171,8 +175,8 @@ class Ui_MainWindow(object):
 
         self.cmb_mission = QComboBox(self.horizontalLayoutWidget)
         self.cmb_mission.setObjectName(u"cmb_mission")
-        self.cmb_mission.setMinimumSize(QSize(0, 54))
-        self.cmb_mission.setMaximumSize(QSize(600, 54))
+        self.cmb_mission.setMinimumSize(QSize(420, 68))
+        self.cmb_mission.setMaximumSize(QSize(640, 68))
         self.cmb_mission.setFont(font_field_combo)
         self.cmb_mission.setStyleSheet(combo_field_stylesheet)
         self.cmb_mission.setEditable(True)
@@ -189,11 +193,11 @@ class Ui_MainWindow(object):
         self.horizontalLayout_5.setContentsMargins(0, 0, 0, 0)
         self.label_6 = QLabel(self.horizontalLayoutWidget_4)
         self.label_6.setObjectName(u"label_6")
-        self.label_6.setMinimumSize(QSize(200, 36))
-        self.label_6.setMaximumSize(QSize(200, 36))
+        self.label_6.setMinimumSize(QSize(220, 56))
+        self.label_6.setMaximumSize(QSize(240, 64))
         self.label_6.setFont(font_field_label)
         self.label_6.setStyleSheet(u"color: white;\n"
-"font-size: 20px;\n"
+"font-size: 28px;\n"
 "font-weight: 700;")
         self.label_6.setAlignment(Qt.AlignLeading|Qt.AlignLeft|Qt.AlignVCenter)
 
@@ -201,8 +205,8 @@ class Ui_MainWindow(object):
 
         self.cmb_location2 = QComboBox(self.horizontalLayoutWidget_4)
         self.cmb_location2.setObjectName(u"cmb_location2")
-        self.cmb_location2.setMinimumSize(QSize(349, 54))
-        self.cmb_location2.setMaximumSize(QSize(349, 54))
+        self.cmb_location2.setMinimumSize(QSize(420, 68))
+        self.cmb_location2.setMaximumSize(QSize(560, 68))
         self.cmb_location2.setFont(font_field_combo)
         self.cmb_location2.setStyleSheet(combo_field_stylesheet)
         self.cmb_location2.setEditable(True)
@@ -226,7 +230,7 @@ class Ui_MainWindow(object):
         self.label_Status_1.setMaximumSize(QSize(240, 28))
         self.label_Status_1.setFont(font1)
         self.label_Status_1.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
-"font-size: 16px; ")
+"font-size: 28px; ")
         self.label_Status_1.setAlignment(Qt.AlignCenter)
 
         self.horizontalLayout_6.addWidget(self.label_Status_1)
@@ -239,11 +243,11 @@ class Ui_MainWindow(object):
         self.lineEdit_IP.setObjectName(u"lineEdit_IP")
         sizePolicy.setHeightForWidth(self.lineEdit_IP.sizePolicy().hasHeightForWidth())
         self.lineEdit_IP.setSizePolicy(sizePolicy)
-        self.lineEdit_IP.setMinimumSize(QSize(104, 32))
-        self.lineEdit_IP.setMaximumSize(QSize(104, 32))
+        self.lineEdit_IP.setMinimumSize(QSize(180, 48))
+        self.lineEdit_IP.setMaximumSize(QSize(240, 48))
         self.lineEdit_IP.setFont(font1)
         self.lineEdit_IP.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
-"font-size: 16px; ")
+"font-size: 24px; ")
         self.lineEdit_IP.setFrame(False)
 
         self.horizontalLayout_6.addWidget(self.lineEdit_IP)
@@ -293,8 +297,8 @@ class Ui_MainWindow(object):
         self.progressBar_battery.setObjectName(u"progressBar_battery")
         sizePolicy.setHeightForWidth(self.progressBar_battery.sizePolicy().hasHeightForWidth())
         self.progressBar_battery.setSizePolicy(sizePolicy)
-        self.progressBar_battery.setMinimumSize(QSize(120, 52))
-        self.progressBar_battery.setMaximumSize(QSize(120, 52))
+        self.progressBar_battery.setMinimumSize(QSize(140, 64))
+        self.progressBar_battery.setMaximumSize(QSize(160, 64))
         font2 = QFont()
         font2.setFamilies([u"Noto Sans TC"])
         font2.setPointSize(20)
@@ -305,9 +309,9 @@ class Ui_MainWindow(object):
 "    border: 2px solid grey;\n"
 "    border-radius: 5px;\n"
 "    text-align: center;\n"
-"    font-size: 20px;\n"
+"    font-size: 26px;\n"
 "    font-weight: 700;\n"
-"    height: 52px;\n"
+"    height: 64px;\n"
 "}\n"
 "QProgressBar::chunk {\n"
 "    background-color: #085508;\n"
@@ -320,11 +324,11 @@ class Ui_MainWindow(object):
         self.btn_ChargeMission.setObjectName(u"btn_ChargeMission")
         sizePolicy.setHeightForWidth(self.btn_ChargeMission.sizePolicy().hasHeightForWidth())
         self.btn_ChargeMission.setSizePolicy(sizePolicy)
-        self.btn_ChargeMission.setMinimumSize(QSize(170, 52))
-        self.btn_ChargeMission.setMaximumSize(QSize(170, 52))
+        self.btn_ChargeMission.setMinimumSize(QSize(190, 64))
+        self.btn_ChargeMission.setMaximumSize(QSize(220, 64))
         font_action_button = QFont()
         font_action_button.setFamilies([u"Noto Sans TC"])
-        font_action_button.setPointSize(18)
+        font_action_button.setPointSize(26)
         font_action_button.setBold(True)
         self.btn_ChargeMission.setFont(font_action_button)
         self.btn_ChargeMission.setTabletTracking(False)
@@ -332,7 +336,7 @@ class Ui_MainWindow(object):
 "    color: red;\n"
 "    border: 2px solid red;\n"
 "    padding: 8px 10px;\n"
-"    font-size: 18px;\n"
+"    font-size: 26px;\n"
 "    font-weight: 700;\n"
 "    border-radius: 6px;\n"
 "}\n"
@@ -354,14 +358,14 @@ class Ui_MainWindow(object):
         self.btn_Reset.setObjectName(u"btn_Reset")
         sizePolicy.setHeightForWidth(self.btn_Reset.sizePolicy().hasHeightForWidth())
         self.btn_Reset.setSizePolicy(sizePolicy)
-        self.btn_Reset.setMinimumSize(QSize(120, 52))
-        self.btn_Reset.setMaximumSize(QSize(120, 52))
+        self.btn_Reset.setMinimumSize(QSize(140, 64))
+        self.btn_Reset.setMaximumSize(QSize(160, 64))
         self.btn_Reset.setFont(font_action_button)
         self.btn_Reset.setStyleSheet(u"QPushButton {\n"
 "    color: red;\n"
 "    border: 2px solid red;\n"
 "    padding: 8px 10px;\n"
-"    font-size: 18px;\n"
+"    font-size: 26px;\n"
 "    font-weight: 700;\n"
 "    border-radius: 6px;\n"
 "}\n"
@@ -380,20 +384,20 @@ class Ui_MainWindow(object):
 
         font_mission_button = QFont()
         font_mission_button.setFamilies([u"Noto Sans TC"])
-        font_mission_button.setPointSize(22)
+        font_mission_button.setPointSize(28)
         font_mission_button.setBold(True)
         self.btn_Emergency_Cut_Line = QPushButton(self.centralwidget)
         self.btn_Emergency_Cut_Line.setObjectName(u"btn_Emergency_Cut_Line")
         self.btn_Emergency_Cut_Line.setGeometry(QRect(1220, 370, 316, 56))
         sizePolicy.setHeightForWidth(self.btn_Emergency_Cut_Line.sizePolicy().hasHeightForWidth())
         self.btn_Emergency_Cut_Line.setSizePolicy(sizePolicy)
-        self.btn_Emergency_Cut_Line.setMinimumSize(QSize(316, 56))
-        self.btn_Emergency_Cut_Line.setMaximumSize(QSize(316, 56))
+        self.btn_Emergency_Cut_Line.setMinimumSize(QSize(380, 64))
+        self.btn_Emergency_Cut_Line.setMaximumSize(QSize(400, 64))
         self.btn_Emergency_Cut_Line.setFont(font_mission_button)
         self.btn_Emergency_Cut_Line.setStyleSheet(u"QPushButton {\n"
 "    color: white;\n"
 "    padding: 8px 14px;\n"
-"    font-size: 22px;\n"
+"    font-size: 28px;\n"
 "    font-weight: 700;\n"
 "    border: 2px solid white;\n"
 "}\n"
@@ -412,14 +416,14 @@ class Ui_MainWindow(object):
         self.btn_Add_New_Mission.setGeometry(QRect(1560, 370, 316, 56))
         sizePolicy.setHeightForWidth(self.btn_Add_New_Mission.sizePolicy().hasHeightForWidth())
         self.btn_Add_New_Mission.setSizePolicy(sizePolicy)
-        self.btn_Add_New_Mission.setMinimumSize(QSize(316, 56))
-        self.btn_Add_New_Mission.setMaximumSize(QSize(316, 56))
+        self.btn_Add_New_Mission.setMinimumSize(QSize(380, 64))
+        self.btn_Add_New_Mission.setMaximumSize(QSize(400, 64))
         self.btn_Add_New_Mission.setFont(font_mission_button)
         self.btn_Add_New_Mission.setStyleSheet(u"QPushButton {\n"
 "    background-color:#0678DD;\n"
 "    color: white;\n"
 "    padding: 8px 14px;\n"
-"    font-size: 22px;\n"
+"    font-size: 28px;\n"
 "    font-weight: 700;\n"
 "}\n"
 "\n"
@@ -434,28 +438,28 @@ class Ui_MainWindow(object):
 "}*/")
         self.frame_map = QFrame(self.centralwidget)
         self.frame_map.setObjectName(u"frame_map")
-        self.frame_map.setGeometry(QRect(0, 0, 1168, 1048))
+        self.frame_map.setGeometry(QRect(0, 0, 1056, 1048))
         sizePolicy.setHeightForWidth(self.frame_map.sizePolicy().hasHeightForWidth())
         self.frame_map.setSizePolicy(sizePolicy)
-        self.frame_map.setMinimumSize(QSize(1168, 1048))
-        self.frame_map.setMaximumSize(QSize(1168, 1048))
+        self.frame_map.setMinimumSize(QSize(1056, 1048))
+        self.frame_map.setMaximumSize(QSize(1056, 1048))
         self.frame_map.setStyleSheet(u"background-color:#FFFFFF")
         self.frame_map.setFrameShape(QFrame.StyledPanel)
         self.frame_map.setFrameShadow(QFrame.Raised)
         self.label_map_1 = QLabel(self.frame_map)
         self.label_map_1.setObjectName(u"label_map_1")
-        self.label_map_1.setGeometry(QRect(20, 10, 1072, 608))
+        self.label_map_1.setGeometry(QRect(20, 10, 960, 544))
         sizePolicy.setHeightForWidth(self.label_map_1.sizePolicy().hasHeightForWidth())
         self.label_map_1.setSizePolicy(sizePolicy)
-        self.label_map_1.setMinimumSize(QSize(1072, 608))
-        self.label_map_1.setMaximumSize(QSize(1072, 608))
+        self.label_map_1.setMinimumSize(QSize(960, 544))
+        self.label_map_1.setMaximumSize(QSize(960, 544))
         self.label_map_1.setFont(font2)
         self.label_map_1.setStyleSheet(u"border: 2px solid #2C3E50;")
         self.label_map_1.setScaledContents(True)
         self.label_map_1.setAlignment(Qt.AlignCenter)
         self.chb_map = QCheckBox(self.frame_map)
         self.chb_map.setObjectName(u"chb_map")
-        self.chb_map.setGeometry(QRect(890, 630, 141, 31))
+        self.chb_map.setGeometry(QRect(890, 566, 141, 31))
         self.chb_map.setFont(font1)
         self.chb_map.setStyleSheet(u"/* \u2705 CheckBox \u6587\u5b57\u6a23\u5f0f */\n"
 "QCheckBox {\n"
@@ -487,9 +491,9 @@ class Ui_MainWindow(object):
         self.chb_map.setIconSize(QSize(20, 20))
         self.btn_SentRobotTo = QPushButton(self.frame_map)
         self.btn_SentRobotTo.setObjectName(u"btn_SentRobotTo")
-        self.btn_SentRobotTo.setGeometry(QRect(1040, 630, 36, 31))
-        self.btn_SentRobotTo.setMinimumSize(QSize(36, 31))
-        self.btn_SentRobotTo.setMaximumSize(QSize(36, 31))
+        self.btn_SentRobotTo.setGeometry(QRect(990, 566, 44, 40))
+        self.btn_SentRobotTo.setMinimumSize(QSize(44, 40))
+        self.btn_SentRobotTo.setMaximumSize(QSize(44, 40))
         self.btn_SentRobotTo.setStyleSheet(u"QPushButton {\n"
 "	background-color: rgb(72, 72, 72);\n"
 "    color: white;                  /* \u767d\u5b57 */\n"
@@ -504,7 +508,7 @@ class Ui_MainWindow(object):
         self.btn_SentRobotTo.setIcon(icon)
         self.horizontalLayoutWidget_7 = QWidget(self.frame_map)
         self.horizontalLayoutWidget_7.setObjectName(u"horizontalLayoutWidget_7")
-        self.horizontalLayoutWidget_7.setGeometry(QRect(20, 630, 91, 31))
+        self.horizontalLayoutWidget_7.setGeometry(QRect(20, 566, 91, 31))
         self.horizontalLayout_4 = QHBoxLayout(self.horizontalLayoutWidget_7)
         self.horizontalLayout_4.setObjectName(u"horizontalLayout_4")
         self.horizontalLayout_4.setContentsMargins(0, 0, 0, 0)
@@ -541,7 +545,7 @@ class Ui_MainWindow(object):
 
         self.horizontalLayoutWidget_8 = QWidget(self.frame_map)
         self.horizontalLayoutWidget_8.setObjectName(u"horizontalLayoutWidget_8")
-        self.horizontalLayoutWidget_8.setGeometry(QRect(120, 630, 91, 31))
+        self.horizontalLayoutWidget_8.setGeometry(QRect(120, 566, 91, 31))
         self.horizontalLayout_8 = QHBoxLayout(self.horizontalLayoutWidget_8)
         self.horizontalLayout_8.setObjectName(u"horizontalLayout_8")
         self.horizontalLayout_8.setContentsMargins(0, 0, 0, 0)
@@ -579,14 +583,14 @@ class Ui_MainWindow(object):
 
         self.verticalLayoutWidget = QWidget(self.frame_map)
         self.verticalLayoutWidget.setObjectName(u"verticalLayoutWidget")
-        self.verticalLayoutWidget.setGeometry(QRect(20, 730, 1121, 281))
+        self.verticalLayoutWidget.setGeometry(QRect(20, 666, 1016, 281))
         self.verticalLayout_msg = QVBoxLayout(self.verticalLayoutWidget)
         self.verticalLayout_msg.setObjectName(u"verticalLayout_msg")
         self.verticalLayout_msg.setContentsMargins(0, 0, 0, 0)
         self.listWidget_msg = QListWidget(self.verticalLayoutWidget)
         self.listWidget_msg.setObjectName(u"listWidget_msg")
-        self.listWidget_msg.setMinimumSize(QSize(1072, 0))
-        self.listWidget_msg.setMaximumSize(QSize(1072, 16777215))
+        self.listWidget_msg.setMinimumSize(QSize(1000, 0))
+        self.listWidget_msg.setMaximumSize(QSize(1000, 16777215))
         self.listWidget_msg.setStyleSheet(u"QListWidget#listWidget_msg {\n"
 "        /* \u8a2d\u5b9a\u5916\u570d\u908a\u6846\u7dda */\n"
 "        border: 1px solid blue; \n"
@@ -596,7 +600,7 @@ class Ui_MainWindow(object):
 
         self.lineEdit_MessageAnnounce = QLineEdit(self.frame_map)
         self.lineEdit_MessageAnnounce.setObjectName(u"lineEdit_MessageAnnounce")
-        self.lineEdit_MessageAnnounce.setGeometry(QRect(20, 690, 76, 24))
+        self.lineEdit_MessageAnnounce.setGeometry(QRect(20, 626, 76, 24))
         sizePolicy.setHeightForWidth(self.lineEdit_MessageAnnounce.sizePolicy().hasHeightForWidth())
         self.lineEdit_MessageAnnounce.setSizePolicy(sizePolicy)
         self.lineEdit_MessageAnnounce.setMinimumSize(QSize(76, 24))
@@ -609,79 +613,79 @@ class Ui_MainWindow(object):
         self.lineEdit_MessageAnnounce.setReadOnly(True)
         self.lbl_OR_Heartbeat_1 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_1.setObjectName(u"lbl_OR_Heartbeat_1")
-        self.lbl_OR_Heartbeat_1.setGeometry(QRect(210, 630, 91, 41))
+        self.lbl_OR_Heartbeat_1.setGeometry(QRect(210, 566, 91, 41))
         self.lbl_OR_Heartbeat_1.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_1.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_2 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_2.setObjectName(u"lbl_OR_Heartbeat_2")
-        self.lbl_OR_Heartbeat_2.setGeometry(QRect(310, 630, 91, 41))
+        self.lbl_OR_Heartbeat_2.setGeometry(QRect(310, 566, 91, 41))
         self.lbl_OR_Heartbeat_2.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_2.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_3 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_3.setObjectName(u"lbl_OR_Heartbeat_3")
-        self.lbl_OR_Heartbeat_3.setGeometry(QRect(410, 630, 91, 41))
+        self.lbl_OR_Heartbeat_3.setGeometry(QRect(410, 566, 91, 41))
         self.lbl_OR_Heartbeat_3.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_3.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_4 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_4.setObjectName(u"lbl_OR_Heartbeat_4")
-        self.lbl_OR_Heartbeat_4.setGeometry(QRect(510, 630, 91, 41))
+        self.lbl_OR_Heartbeat_4.setGeometry(QRect(510, 566, 91, 41))
         self.lbl_OR_Heartbeat_4.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_4.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_5 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_5.setObjectName(u"lbl_OR_Heartbeat_5")
-        self.lbl_OR_Heartbeat_5.setGeometry(QRect(610, 630, 91, 41))
+        self.lbl_OR_Heartbeat_5.setGeometry(QRect(610, 566, 91, 41))
         self.lbl_OR_Heartbeat_5.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_5.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_6 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_6.setObjectName(u"lbl_OR_Heartbeat_6")
-        self.lbl_OR_Heartbeat_6.setGeometry(QRect(710, 630, 91, 41))
+        self.lbl_OR_Heartbeat_6.setGeometry(QRect(710, 566, 91, 41))
         self.lbl_OR_Heartbeat_6.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_6.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_7 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_7.setObjectName(u"lbl_OR_Heartbeat_7")
-        self.lbl_OR_Heartbeat_7.setGeometry(QRect(210, 680, 91, 41))
+        self.lbl_OR_Heartbeat_7.setGeometry(QRect(210, 616, 91, 41))
         self.lbl_OR_Heartbeat_7.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_7.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_8 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_8.setObjectName(u"lbl_OR_Heartbeat_8")
-        self.lbl_OR_Heartbeat_8.setGeometry(QRect(310, 680, 91, 41))
+        self.lbl_OR_Heartbeat_8.setGeometry(QRect(310, 616, 91, 41))
         self.lbl_OR_Heartbeat_8.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_8.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_9 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_9.setObjectName(u"lbl_OR_Heartbeat_9")
-        self.lbl_OR_Heartbeat_9.setGeometry(QRect(410, 680, 91, 41))
+        self.lbl_OR_Heartbeat_9.setGeometry(QRect(410, 616, 91, 41))
         self.lbl_OR_Heartbeat_9.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_9.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_10 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_10.setObjectName(u"lbl_OR_Heartbeat_10")
-        self.lbl_OR_Heartbeat_10.setGeometry(QRect(510, 680, 91, 41))
+        self.lbl_OR_Heartbeat_10.setGeometry(QRect(510, 616, 91, 41))
         self.lbl_OR_Heartbeat_10.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_10.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_11 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_11.setObjectName(u"lbl_OR_Heartbeat_11")
-        self.lbl_OR_Heartbeat_11.setGeometry(QRect(610, 680, 91, 41))
+        self.lbl_OR_Heartbeat_11.setGeometry(QRect(610, 616, 91, 41))
         self.lbl_OR_Heartbeat_11.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_11.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_12 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_12.setObjectName(u"lbl_OR_Heartbeat_12")
-        self.lbl_OR_Heartbeat_12.setGeometry(QRect(710, 680, 91, 41))
+        self.lbl_OR_Heartbeat_12.setGeometry(QRect(710, 616, 91, 41))
         self.lbl_OR_Heartbeat_12.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_12.setAlignment(Qt.AlignCenter)
         self.lbl_OR_Heartbeat_13 = QLabel(self.frame_map)
         self.lbl_OR_Heartbeat_13.setObjectName(u"lbl_OR_Heartbeat_13")
-        self.lbl_OR_Heartbeat_13.setGeometry(QRect(810, 680, 91, 41))
+        self.lbl_OR_Heartbeat_13.setGeometry(QRect(810, 616, 91, 41))
         self.lbl_OR_Heartbeat_13.setStyleSheet(u"color: white;                  /* \u767d\u5b57 */\n"
 "font-size: 16px; ")
         self.lbl_OR_Heartbeat_13.setAlignment(Qt.AlignCenter)
@@ -722,7 +726,7 @@ class Ui_MainWindow(object):
         self.tableWidget_pending_mission_list.setMaximumSize(QSize(16777215, 16777215))
         font5 = QFont()
         font5.setFamilies([u"Noto Sans TC"])
-        font5.setPointSize(12)
+        font5.setPointSize(18)
         self.tableWidget_pending_mission_list.setFont(font5)
         self.tableWidget_pending_mission_list.setStyleSheet(u"QTableWidget::item {\n"
 "    padding: 5px;\n"
@@ -737,7 +741,7 @@ class Ui_MainWindow(object):
 "    color: white;               /* \u8868\u982d\u6587\u5b57\u984f\u8272\uff0c\u9019\u884c CSS \u544a\u8a34 Qt\uff1a\u8868\u683c\u4e2d\u7684\u6240\u6709\u6587\u5b57\uff0c\u9664\u975e\u88ab\u66f4\u5177\u9ad4\u7684\u898f\u5247\u8986\u84cb\uff0c\u5426\u5247\u90fd\u5fc5\u9808\u662f\u767d\u8272\u3002 */\n"
 "    padding: 5px;               /* \u5167\u908a\u8ddd */\n"
 "    border-bottom: 2px solid #2b2b2b; /* \u8868\u982d\u5e95\u7dda */\n"
-"    font: 14pt;\n"
+"    font: 20pt;\n"
 "}\n"
 "\n"
 "")
@@ -753,7 +757,7 @@ class Ui_MainWindow(object):
         self.tableWidget_pending_mission_list.verticalHeader().setVisible(False)
         self.tableWidget_pending_mission_list.verticalHeader().setCascadingSectionResizes(False)
         self.tableWidget_pending_mission_list.verticalHeader().setMinimumSectionSize(60)
-        self.tableWidget_pending_mission_list.verticalHeader().setDefaultSectionSize(60)
+        self.tableWidget_pending_mission_list.verticalHeader().setDefaultSectionSize(76)
         self.tableWidget_pending_mission_list.verticalHeader().setStretchLastSection(False)
         self.frame_temp = QFrame(self.centralwidget)
         self.frame_temp.setObjectName(u"frame_temp")
@@ -1080,7 +1084,7 @@ class Ui_MainWindow(object):
 "	background-color:#0678DD;\n"
 "    color: white;                  /* \u767d\u5b57 */\n"
 "    padding: 6px 12px;             /* \u5167\u8ddd */\n"
-"    font-size: 16px;               /* \u5b57\u9ad4\u5927\u5c0f */\n"
+"    font-size: 24px;               /* \u5b57\u9ad4\u5927\u5c0f */\n"
 "}\n"
 "\n"
 "QPushButton:hover {\n"
@@ -1094,7 +1098,7 @@ class Ui_MainWindow(object):
 "	background-color:#0678DD;\n"
 "    color: white;                  /* \u767d\u5b57 */\n"
 "    padding: 6px 12px;             /* \u5167\u8ddd */\n"
-"    font-size: 16px;               /* \u5b57\u9ad4\u5927\u5c0f */\n"
+"    font-size: 24px;               /* \u5b57\u9ad4\u5927\u5c0f */\n"
 "}\n"
 "\n"
 "QPushButton:hover {\n"
