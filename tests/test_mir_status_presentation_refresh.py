@@ -56,6 +56,7 @@ class MirStatusPresentationRefreshTests(unittest.TestCase):
             (world_x, world_y)
         )
         fake._update_status_label = lambda state_id: fake.label_updates.append(state_id)
+        fake._update_connection_status_indicator = lambda connected=None: None
         fake.refresh_task_list = lambda: setattr(
             fake,
             "refresh_task_list_calls",
@@ -120,7 +121,7 @@ class MirStatusPresentationRefreshTests(unittest.TestCase):
         self.assertEqual(1, len(fake.txtEdit_GetPM.messages))
         self.assertIn("Alpha", fake.txtEdit_GetPM.messages[0])
         self.assertIn("Beta", fake.txtEdit_GetPM.messages[0])
-        self.assertEqual(1, len(fake.plntxtEdit_Info.messages))
+        self.assertEqual([], fake.plntxtEdit_Info.messages)
 
     def test_query_mir_status_db_refreshes_on_disconnect_and_restore(self):
         fake = self._build_fake_window()

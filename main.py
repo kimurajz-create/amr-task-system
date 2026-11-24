@@ -28,7 +28,7 @@ from PySide6.QtGui import (
     QColor, QMouseEvent,QBrush,QWheelEvent
 )
 from PySide6.QtCore import (
-    QTimer, QDateTime, Qt,QSize,Signal,QEvent,QPoint,QRect
+    QTimer, Qt,QSize,Signal,QEvent,QPoint,QRect
 )
 # 引入我們寫好的資料庫管理器
 from TaskDBManager import TaskDBManager
@@ -2817,6 +2817,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         if worker in self.workers:
             self.workers.remove(worker)
         self.worker_job_busy[job_name] = False
+        worker.deleteLater()
     
     def _cleanup_poll_worker(self, worker):
         # ⭐ 從列表移除（避免記憶體累積）
@@ -2824,6 +2825,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.workers.remove(worker)
 
         self.active_workers -= 1
+        worker.deleteLater()
 
         # ⭐ 所有 worker 都結束 → 才允許下一輪 polling
         if self.active_workers == 0:
@@ -3306,16 +3308,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     def _apply_mir_info_snapshot(self, snapshot):
         status_info = snapshot.get("status_info", {})
-        status_info_str = json.dumps(status_info, indent=4)
         self.api_error = False
         self._update_connection_status_indicator(connected=True)
         self.current_mission_text = status_info.get(
             "mission_text",
             self.current_mission_text,
         )
-        timestamp = QDateTime.currentDateTime().toString("yyyy-MM-dd HH:mm:ss")
-        full_message = f"[{timestamp}] 狀態：\n{status_info_str}\n{'-'*40}"
-        self.plntxtEdit_Info.appendPlainText(full_message)
 
         pending_mission_names = snapshot.get("pending_mission_names", [])
         if pending_mission_names:
