@@ -3525,11 +3525,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         # 設定進度條顏色。沒有設定 ::chunk 樣式時，Qt 有時會不渲染 chunk 或讓它預設尺寸極小
         self.progressBar_battery.setStyleSheet(f"""
         QProgressBar {{
-            color: black;  
-            border: 2px solid grey; 
+            color: black;
+            border: 2px solid grey;
             border-radius: 5px;
             text-align: center;
-            font-size: 16px;
+            font-size: 44px;
+            font-weight: 700;
         }}
         QProgressBar::chunk {{
             background-color: {color};
