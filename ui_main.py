@@ -297,8 +297,8 @@ class Ui_MainWindow(object):
         self.progressBar_battery.setObjectName(u"progressBar_battery")
         sizePolicy.setHeightForWidth(self.progressBar_battery.sizePolicy().hasHeightForWidth())
         self.progressBar_battery.setSizePolicy(sizePolicy)
-        self.progressBar_battery.setMinimumSize(QSize(140, 64))
-        self.progressBar_battery.setMaximumSize(QSize(160, 64))
+        self.progressBar_battery.setMinimumSize(QSize(190, 68))
+        self.progressBar_battery.setMaximumSize(QSize(210, 68))
         font2 = QFont()
         font2.setFamilies([u"Noto Sans TC"])
         font2.setPointSize(20)
@@ -309,9 +309,9 @@ class Ui_MainWindow(object):
 "    border: 2px solid grey;\n"
 "    border-radius: 5px;\n"
 "    text-align: center;\n"
-"    font-size: 26px;\n"
+"    font-size: 44px;\n"
 "    font-weight: 700;\n"
-"    height: 64px;\n"
+"    height: 68px;\n"
 "}\n"
 "QProgressBar::chunk {\n"
 "    background-color: #085508;\n"
