@@ -135,7 +135,7 @@ class TaskDBManager:
         return rows[0].get("status")
 
     def ensure_reset_request_table(self):
-        """外環中央台讀這張表來重置。建立失敗時保留原本的資料庫連線。"""
+        """內環或外環中央台讀這張表來重置。建立失敗時保留原本的資料庫連線。"""
         if not self.conn:
             return False
         query = """
@@ -171,11 +171,6 @@ class TaskDBManager:
             (task_id, room_id),
             commit=True,
         )
-
-
-def should_request_outer_ring_reset(status, env_name):
-    """只有外環、而且任務已經送上車子時，才請中央台重置。"""
-    return status == "Executing" and env_name == "外環"
 
     # =========================
     # 房間心跳更新
@@ -285,6 +280,11 @@ def should_request_outer_ring_reset(status, env_name):
         """
         return self._execute_query(sql, fetch=True)
     
+
+def should_request_ring_reset(status, env_name):
+    """任務已經送上車子時，請目前選到的內環或外環中央台重置。"""
+    return status == "Executing" and env_name in ("內環", "外環")
+
 
 # =========================
 #    建立任務 helper

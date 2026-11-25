@@ -39,7 +39,7 @@ import functions
 from desktop_TaskDBManager import (
     TaskDBManager,
     create_new_db_task,
-    should_request_outer_ring_reset,
+    should_request_ring_reset,
 )
 from ui_desk_client import Ui_MainWindow
 from PySide6.QtWidgets import QApplication, QWidget
@@ -695,14 +695,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             QMessageBox.warning(self, "錯誤", f"找不到任務 {task_id}")
             return
 
-        notify_outer_reset = should_request_outer_ring_reset(status, self.env)
-        if notify_outer_reset:
+        notify_ring_reset = should_request_ring_reset(status, self.env)
+        if notify_ring_reset:
             answer = QMessageBox.question(
                 self,
                 "取消執行中任務",
                 (
                     f"任務 {task_id} 已經在車上。\n"
-                    "取消後會請外環中央台重置整台車，"
+                    f"取消後會請{self.env}中央台重置整台車，"
                     "其他還在排隊的任務會等重置完成再出發。\n"
                     "確定要取消嗎？"
                 ),
@@ -720,7 +720,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                 QMessageBox.warning(
                     self,
                     "錯誤",
-                    f"無法通知外環中央台，任務尚未取消。\n{exc}",
+                    f"無法通知{self.env}中央台，任務尚未取消。\n{exc}",
                 )
                 return
 
@@ -731,8 +731,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             return
 
         self.txt_delete_task_id.clear()
-        if notify_outer_reset:
-            self.log(f"🗑 任務 {task_id} 已刪除，已通知外環中央台重置")
+        if notify_ring_reset:
+            self.log(f"🗑 任務 {task_id} 已刪除，已通知{self.env}中央台重置")
         else:
             self.log(f"🗑 任務 {task_id} 已刪除")
 

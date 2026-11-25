@@ -3,16 +3,23 @@ from unittest.mock import MagicMock
 
 from desktop_TaskDBManager import (
     TaskDBManager,
-    should_request_outer_ring_reset,
+    should_request_ring_reset,
 )
 
 
 class OuterCancelResetDecisionTests(unittest.TestCase):
-    def test_only_outer_ring_executing_task_requests_a_reset(self):
-        self.assertTrue(should_request_outer_ring_reset("Executing", "外環"))
-        self.assertFalse(should_request_outer_ring_reset("Pending", "外環"))
-        self.assertFalse(should_request_outer_ring_reset("Executing", "內環"))
-        self.assertFalse(should_request_outer_ring_reset("Completed", "外環"))
+    def test_executing_task_requests_reset_for_the_selected_ring(self):
+        self.assertTrue(should_request_ring_reset("Executing", "外環"))
+        self.assertTrue(should_request_ring_reset("Executing", "內環"))
+        self.assertFalse(should_request_ring_reset("Pending", "外環"))
+        self.assertFalse(should_request_ring_reset("Pending", "內環"))
+        self.assertFalse(should_request_ring_reset("Completed", "外環"))
+        self.assertFalse(should_request_ring_reset("Executing", "其他"))
+
+    def test_room_heartbeat_stays_on_the_database_manager(self):
+        self.assertTrue(callable(TaskDBManager.update_room_heartbeat))
+        self.assertTrue(callable(TaskDBManager.get_ui_locations))
+        self.assertTrue(callable(TaskDBManager.get_ui_missions))
 
     def test_status_lookup_returns_none_when_the_task_is_gone(self):
         manager = TaskDBManager.__new__(TaskDBManager)
