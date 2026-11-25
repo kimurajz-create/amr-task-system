@@ -36,7 +36,11 @@ import sys
 import json
 import re
 import functions
-from desktop_TaskDBManager import TaskDBManager ,create_new_db_task
+from desktop_TaskDBManager import (
+    TaskDBManager,
+    create_new_db_task,
+    should_request_outer_ring_reset,
+)
 from ui_desk_client import Ui_MainWindow
 from PySide6.QtWidgets import QApplication, QWidget
 from PySide6.QtWidgets import (
@@ -671,17 +675,66 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     # ===== 刪除任務 ======
     def on_delete_task_db_clicked(self):
-       
-        task_id = self.txt_delete_task_id.text()
+        task_id_text = self.txt_delete_task_id.text().strip()
 
-        if not task_id:
+        if not task_id_text:
             QMessageBox.warning(self, "錯誤", "請輸入 task id")
             return
+        try:
+            task_id = int(task_id_text)
+        except ValueError:
+            QMessageBox.warning(self, "錯誤", "task id 必須是數字")
+            return
 
-        self.db_manager.delete_task(int(task_id))
+        try:
+            status = self.db_manager.get_task_status(task_id)
+        except Exception as exc:
+            QMessageBox.warning(self, "錯誤", f"無法讀取任務狀態：{exc}")
+            return
+        if status is None:
+            QMessageBox.warning(self, "錯誤", f"找不到任務 {task_id}")
+            return
+
+        notify_outer_reset = should_request_outer_ring_reset(status, self.env)
+        if notify_outer_reset:
+            answer = QMessageBox.question(
+                self,
+                "取消執行中任務",
+                (
+                    f"任務 {task_id} 已經在車上。\n"
+                    "取消後會請外環中央台重置整台車，"
+                    "其他還在排隊的任務會等重置完成再出發。\n"
+                    "確定要取消嗎？"
+                ),
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
+            try:
+                self.db_manager.insert_reset_request(
+                    task_id,
+                    self.config.get("ROOM_ID"),
+                )
+            except Exception as exc:
+                QMessageBox.warning(
+                    self,
+                    "錯誤",
+                    f"無法通知外環中央台，任務尚未取消。\n{exc}",
+                )
+                return
+
+        try:
+            self.db_manager.delete_task(task_id)
+        except Exception as exc:
+            QMessageBox.warning(self, "錯誤", f"任務刪除失敗：{exc}")
+            return
+
         self.txt_delete_task_id.clear()
-
-        self.log(f"🗑 任務 {task_id} 已刪除")
+        if notify_outer_reset:
+            self.log(f"🗑 任務 {task_id} 已刪除，已通知外環中央台重置")
+        else:
+            self.log(f"🗑 任務 {task_id} 已刪除")
 
     # ====== log ======
     def log(self, text):

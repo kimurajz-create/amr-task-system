@@ -16,6 +16,7 @@ class TaskDBManager:
         try:
             self.conn = psycopg2.connect(**self.db_config)
             print("✅ DB connected")
+            self.ensure_reset_request_table()
             return True
         except Exception as e:
             print("❌ DB connect error:", e)
@@ -122,6 +123,59 @@ class TaskDBManager:
         params = (task_id,)
         self._execute_query(query, params, commit=True)
         print(f"✅ 任務 ID {task_id} 已刪除。")
+
+    def get_task_status(self, task_id):
+        rows = self._execute_query(
+            "SELECT status FROM tasks WHERE id = %s;",
+            (task_id,),
+            fetch=True,
+        )
+        if not rows:
+            return None
+        return rows[0].get("status")
+
+    def ensure_reset_request_table(self):
+        """外環中央台讀這張表來重置。建立失敗時保留原本的資料庫連線。"""
+        if not self.conn:
+            return False
+        query = """
+        CREATE TABLE IF NOT EXISTS reset_requests (
+            id SERIAL PRIMARY KEY,
+            task_id INTEGER,
+            room_id TEXT,
+            requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            status TEXT NOT NULL DEFAULT 'pending'
+        );
+        """
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute(query)
+            self.conn.commit()
+            return True
+        except Exception as exc:
+            print(f"❌ 重置請求表建立失敗: {exc}")
+            try:
+                self.conn.rollback()
+            except Exception:
+                pass
+            return False
+
+    def insert_reset_request(self, task_id, room_id):
+        if not self.ensure_reset_request_table():
+            raise Exception("無法建立重置請求表")
+        self._execute_query(
+            """
+            INSERT INTO reset_requests (task_id, room_id)
+            VALUES (%s, %s);
+            """,
+            (task_id, room_id),
+            commit=True,
+        )
+
+
+def should_request_outer_ring_reset(status, env_name):
+    """只有外環、而且任務已經送上車子時，才請中央台重置。"""
+    return status == "Executing" and env_name == "外環"
 
     # =========================
     # 房間心跳更新
