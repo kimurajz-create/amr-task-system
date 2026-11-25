@@ -28,6 +28,7 @@ class TaskDBManager:
         try:
             self.conn = psycopg2.connect(**self._connect_kwargs())
             print("✅ 成功連線到 PostgreSQL 任務資料庫。")
+            self.ensure_reset_request_table()
             return True
         except Exception as e:
             print(f"❌ 連線失敗: {e}")
@@ -728,6 +729,51 @@ class TaskDBManager:
         self._execute_query(query, params, commit=True)
         print(f"✅ 任務 ID {task_id} 已刪除。")
         return True
+
+    def ensure_reset_request_table(self):
+        """手術室取消執行中任務時寫入的請求表。舊版中央台不讀它，不影響原任務流程。"""
+        query = """
+        CREATE TABLE IF NOT EXISTS reset_requests (
+            id SERIAL PRIMARY KEY,
+            task_id INTEGER,
+            room_id TEXT,
+            requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            status TEXT NOT NULL DEFAULT 'pending'
+        );
+        """
+        self._execute_query(query, commit=True)
+
+    def get_pending_reset_request(self):
+        query = """
+        SELECT id, task_id, room_id
+        FROM reset_requests
+        WHERE status = 'pending'
+        ORDER BY id ASC
+        LIMIT 1;
+        """
+        rows = self._execute_query(query, fetch=True)
+        return rows[0] if rows else None
+
+    def claim_reset_request(self, request_id):
+        """把一筆 pending 改成 processing。已被領走時回傳 False，避免重置兩次。"""
+        query = """
+        UPDATE reset_requests
+        SET status = 'processing'
+        WHERE id = %s AND status = 'pending'
+        RETURNING id;
+        """
+        rows = self._execute_query(query, (request_id,), fetch=True, commit=True)
+        return bool(rows)
+
+    def finish_reset_request(self, request_id, status):
+        if status not in ("done", "failed"):
+            raise ValueError(f"不支援的重置請求狀態: {status}")
+        query = """
+        UPDATE reset_requests
+        SET status = %s
+        WHERE id = %s;
+        """
+        self._execute_query(query, (status, request_id), commit=True)
 
 
     #-------------------------------------房間心跳監控系列---------------------------------------------#
