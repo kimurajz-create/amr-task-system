@@ -1592,6 +1592,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.polling_busy = False  # ⭐ 防止 polling 還沒結束又啟動
         self.active_workers = 0    # ⭐ 記錄目前有幾個 thread 在跑（這版是1但保險留著）
         self.worker_job_busy = {}
+        self._reset_in_progress = False
         self.last_mission_text = None
         self.current_mission_text = ""
         # Make room for a two-line status area: Status + Mission.
@@ -1773,6 +1774,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             # 定時觸發 refresh_task_list 函式
             self.refresh_timer.timeout.connect(self.schedule_task_list_refresh)
             self.refresh_timer.timeout.connect(self.schedule_mir_status_reconcile)
+            self.refresh_timer.timeout.connect(self.schedule_reset_request_poll)
             # 每 2000 毫秒 (2 秒) 刷新一次
             self.refresh_timer.start(2000) 
 
@@ -1787,6 +1789,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             
             # 第一次手動載入清單
             self.schedule_task_list_refresh()
+            self.schedule_reset_request_poll()
             # ⭐ 主控啟動時載入地圖，同步一次 DB（單次初始化同步）
             # MiR 逾時／離線時不可讓 App 閃退，改標離線並繼續開窗。
             try:
@@ -3367,6 +3370,48 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     def _handle_task_list_refresh_error(self, error_message):
         print(f"[TASK LIST] refresh failed: {error_message}")
 
+    def schedule_reset_request_poll(self):
+        if self._reset_in_progress:
+            return False
+        return self._start_guarded_worker(
+            "reset_request",
+            self._load_reset_request_snapshot,
+            self._apply_reset_request_snapshot,
+            self._handle_reset_request_error,
+        )
+
+    def _load_reset_request_snapshot(self):
+        return self.task_db_manager.get_pending_reset_request()
+
+    def _apply_reset_request_snapshot(self, request):
+        if not request or self._reset_in_progress:
+            return
+        request_id = request.get("id")
+        if not self.task_db_manager.claim_reset_request(request_id):
+            return
+
+        room_id = request.get("room_id") or "手術室"
+        task_id = request.get("task_id")
+        print(f"[Reset] {room_id} 取消執行中任務 {task_id}，開始重置。")
+        self.add_notification_item(
+            "警告",
+            f"{room_id} 取消執行中任務 {task_id}，中央台開始重置。",
+        )
+        try:
+            reset_ok = self.on_reset_status_clicked()
+        except Exception as exc:
+            print(f"[Reset] 手術室重置請求失敗: {exc}")
+            reset_ok = False
+        if reset_ok:
+            self.task_db_manager.finish_reset_request(request_id, "done")
+            self.add_notification_item("完成", f"{room_id} 要求的重置已完成。")
+        else:
+            self.task_db_manager.finish_reset_request(request_id, "failed")
+            self.add_notification_item("錯誤", f"{room_id} 要求的重置失敗。")
+
+    def _handle_reset_request_error(self, error_message):
+        print(f"[Reset] 讀取重置請求失敗: {error_message}")
+
     def schedule_mir_status_reconcile(self):
         self._start_guarded_worker(
             "mir_status_reconcile",
@@ -3744,36 +3789,46 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     # 按鈕(重製任務狀態)
     def on_reset_status_clicked(self):
         # functions.clear_MiR_error()
+        if self._reset_in_progress:
+            print("[Reset] 重置進行中，略過重複請求。")
+            return False
+
         import reset_all
 
-        # 等同待執行清單右側 stop：停掉本機排程，避免 Reset 期間繼續派任務。
-        # 不把 MiR Status 設成 Pause，也不要在車子還位於貨架底下時先派去充電。
-        print("[Reset] 停止待執行清單排程（右側 stop），先不派回充...")
-        if getattr(self, "task_thread", None):
-            self.task_thread.return_to_charge_on_stop = False
-        self.on_stop_mission_clicked()
-        if getattr(self, "task_thread", None) and self.task_thread.isRunning():
-            self.task_thread.wait(5000)
-
+        self._reset_in_progress = True
+        reset_ok = False
         try:
-            mir_ip = (functions.MIR_IP or "").strip().rstrip("/")
-            if mir_ip.startswith("http://") or mir_ip.startswith("https://"):
-                reset_all.API_URL = f"{mir_ip}/api/v2.0.0"
-            else:
-                reset_all.API_URL = f"http://{mir_ip}/api/v2.0.0"
-            headers = functions.get_auth_headers()
-            headers["Accept-Language"] = "en-US"
-            reset_all.HEADERS = headers
-            reset_all.reset_mir_complete()
-        finally:
-            # 重新打開左側 play，待執行清單才會再吃新任務。
-            # 回充由 Reset 任務負責，這次不要再插一筆充電站移動。
+            # 等同待執行清單右側 stop：停掉本機排程，避免 Reset 期間繼續派任務。
+            # 不把 MiR Status 設成 Pause，也不要在車子還位於貨架底下時先派去充電。
+            print("[Reset] 停止待執行清單排程（右側 stop），先不派回充...")
             if getattr(self, "task_thread", None):
-                if not self.task_thread.isRunning():
-                    self.task_thread.return_to_charge_on_stop = True
-                self.task_thread.skip_idle_charge_once = True
-            print("[Reset] 重新開啟待執行清單 play...")
-            self.on_map_location_clicked()
+                self.task_thread.return_to_charge_on_stop = False
+            self.on_stop_mission_clicked()
+            if getattr(self, "task_thread", None) and self.task_thread.isRunning():
+                self.task_thread.wait(5000)
+
+            try:
+                mir_ip = (functions.MIR_IP or "").strip().rstrip("/")
+                if mir_ip.startswith("http://") or mir_ip.startswith("https://"):
+                    reset_all.API_URL = f"{mir_ip}/api/v2.0.0"
+                else:
+                    reset_all.API_URL = f"http://{mir_ip}/api/v2.0.0"
+                headers = functions.get_auth_headers()
+                headers["Accept-Language"] = "en-US"
+                reset_all.HEADERS = headers
+                reset_ok = bool(reset_all.reset_mir_complete())
+            finally:
+                # 重新打開左側 play，待執行清單才會再吃新任務。
+                # 回充由 Reset 的 Charge 任務負責，這次不要再插一筆充電站移動。
+                if getattr(self, "task_thread", None):
+                    if not self.task_thread.isRunning():
+                        self.task_thread.return_to_charge_on_stop = True
+                    self.task_thread.skip_idle_charge_once = True
+                print("[Reset] 重新開啟待執行清單 play...")
+                self.on_map_location_clicked()
+            return reset_ok
+        finally:
+            self._reset_in_progress = False
 
     
     # 按鈕(前往地圖位置) 
