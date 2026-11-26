@@ -3300,14 +3300,31 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         )
 
     def _load_mir_info_snapshot(self):
-        status_info = functions.check_MiR_status()
-        pending_mission_names = functions.get_pending_mission_names() or []
-        state_id = functions.check_MiR_status_state_ID()
+        try:
+            status_info = functions.check_MiR_status()
+            pending_mission_names = functions.get_pending_mission_names() or []
+            state_id = functions.check_MiR_status_state_ID()
+        except Exception:
+            MainWindow._publish_vehicle_status(self, False, None)
+            raise
+        MainWindow._publish_vehicle_status(
+            self, isinstance(status_info, dict), status_info
+        )
         return {
             "status_info": status_info or {},
             "pending_mission_names": pending_mission_names,
             "state_id": state_id,
         }
+
+    def _publish_vehicle_status(self, connected, status_info):
+        publisher = getattr(self.task_db_manager, "publish_vehicle_status_snapshot", None)
+        if not publisher:
+            return
+        info = status_info if isinstance(status_info, dict) else {}
+        try:
+            publisher(bool(connected), info.get("state_text"), info.get("mission_text"))
+        except Exception as exc:
+            print(f"[VEHICLE STATUS] snapshot publish failed: {exc}")
 
     def _apply_mir_info_snapshot(self, snapshot):
         status_info = snapshot.get("status_info", {})

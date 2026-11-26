@@ -49,6 +49,25 @@ class ResetRequestStoreTests(unittest.TestCase):
         manager._execute_query.assert_not_called()
 
 
+class VehicleStatusSnapshotTests(unittest.TestCase):
+    def test_changed_status_is_written_and_repeat_is_skipped(self):
+        manager = TaskDBManager.__new__(TaskDBManager)
+        manager.ensure_vehicle_status_snapshot_table = MagicMock()
+        manager._execute_query = MagicMock()
+
+        wrote = manager.publish_vehicle_status_snapshot(True, "Ready", "Waiting", min_interval_seconds=30)
+        skipped = manager.publish_vehicle_status_snapshot(True, "Ready", "Waiting", min_interval_seconds=30)
+        changed = manager.publish_vehicle_status_snapshot(False, "", "", min_interval_seconds=30)
+
+        self.assertTrue(wrote)
+        self.assertFalse(skipped)
+        self.assertTrue(changed)
+        self.assertEqual(2, manager._execute_query.call_count)
+        query, params = manager._execute_query.call_args.args[:2]
+        self.assertIn("vehicle_status_snapshot", query)
+        self.assertEqual((False, "", ""), params)
+
+
 class ResetRequestDispatchTests(unittest.TestCase):
     def _build_window(self):
         fake = types.SimpleNamespace(
