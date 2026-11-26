@@ -160,6 +160,23 @@ class TaskDBManager:
                 pass
             return False
 
+    def get_vehicle_status_snapshot(self):
+        """讀中央台寫下的車子狀態。沒有這張表或查詢失敗時，不改去問車子。"""
+        query = """
+        SELECT connected, state_text, mission_text,
+               EXTRACT(EPOCH FROM (NOW() - updated_at)) AS age_seconds
+        FROM vehicle_status_snapshot
+        WHERE id = 1;
+        """
+        try:
+            rows = self._execute_query(query, fetch=True)
+        except Exception as exc:
+            print(f"❌ 讀取中央台車子狀態失敗: {exc}")
+            return interpret_vehicle_snapshot(None)
+        if not rows:
+            return interpret_vehicle_snapshot(None)
+        return interpret_vehicle_snapshot(rows[0])
+
     def insert_reset_request(self, task_id, room_id):
         if not self.ensure_reset_request_table():
             raise Exception("無法建立重置請求表")
@@ -284,6 +301,28 @@ class TaskDBManager:
 def should_request_ring_reset(status, env_name):
     """任務已經送上車子時，請目前選到的內環或外環中央台重置。"""
     return status == "Executing" and env_name in ("內環", "外環")
+
+
+VEHICLE_STATUS_MAX_AGE_SECONDS = 15
+
+
+def interpret_vehicle_snapshot(row, max_age_seconds=VEHICLE_STATUS_MAX_AGE_SECONDS):
+    """中央台超過 15 秒沒更新，手術室就當作還沒取得，不再自己問車子。"""
+    empty = {"fresh": False, "connected": False, "state_text": "", "mission_text": ""}
+    if not isinstance(row, dict):
+        return empty
+    try:
+        age_seconds = float(row.get("age_seconds"))
+    except (TypeError, ValueError):
+        return empty
+    if age_seconds < 0 or age_seconds > max_age_seconds:
+        return empty
+    return {
+        "fresh": True,
+        "connected": bool(row.get("connected")),
+        "state_text": str(row.get("state_text") or ""),
+        "mission_text": str(row.get("mission_text") or ""),
+    }
 
 
 # =========================

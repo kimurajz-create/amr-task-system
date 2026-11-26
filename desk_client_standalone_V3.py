@@ -1018,6 +1018,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         functions.MIR_IP = self.config.get("MIR_IP") or functions.MIR_IP
         self._vehicle_generation += 1
         self._vehicle_ok = None
+        self._vehicle_link_state = None
         if hasattr(self, "lbl_room_task"):
             self.lbl_room_task.setText("本室任務：查詢中")
             self.list_pending_tasks.clear()
@@ -1084,24 +1085,15 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         QTimer.singleShot(200, self.schedule_vehicle_status_refresh)
 
     def schedule_vehicle_status_refresh(self):
-        if self.vehicle_poll_busy or not getattr(self, "config", None):
+        if self.vehicle_poll_busy or not getattr(self, "db_manager", None):
             return
-        mir_ip = self.config.get("MIR_IP")
-        if not mir_ip:
-            self._apply_vehicle_offline()
-            return
-        functions.MIR_IP = mir_ip
         self.vehicle_poll_busy = True
         generation = self._vehicle_generation
-        worker = DBWorker(
-            functions.fetch_vehicle_status_brief,
-            functions.DESKTOP_VEHICLE_TIMEOUT_SECONDS,
-            mir_ip,
-        )
+        worker = DBWorker(self.db_manager.get_vehicle_status_snapshot)
         self._vehicle_worker = worker
         self.workers.append(worker)
-        worker.finished.connect(lambda result, g=generation: self._apply_vehicle_status(result, g))
-        worker.error.connect(lambda _err, g=generation: self._apply_vehicle_offline(g))
+        worker.finished.connect(lambda result, g=generation: self._apply_vehicle_report(result, g))
+        worker.error.connect(lambda _err, g=generation: self._apply_vehicle_unavailable(g))
         worker.finished.connect(lambda: self._cleanup_vehicle_worker(worker))
         worker.error.connect(lambda: self._cleanup_vehicle_worker(worker))
         worker.start()
@@ -1113,34 +1105,46 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self._vehicle_worker = None
             self.vehicle_poll_busy = False
 
-    def _apply_vehicle_status(self, status, generation=None):
+    def _apply_vehicle_report(self, report, generation=None):
         if generation is not None and generation != self._vehicle_generation:
             return
-        if not isinstance(status, dict):
+        if not isinstance(report, dict) or not report.get("fresh"):
+            self._apply_vehicle_unavailable(generation)
+            return
+        if not report.get("connected"):
             self._apply_vehicle_offline(generation)
             return
-        self._set_vehicle_light(True)
+        self._remember_vehicle_link("ok")
         self.lbl_vehicle_status.setText(
-            format_vehicle_status_line(status.get("state_text"), status.get("mission_text"))
+            format_vehicle_status_line(report.get("state_text"), report.get("mission_text"))
         )
+        self._set_status_light(self.lbl_vehicle_light, True, "車子連線正常")
 
     def _apply_vehicle_offline(self, generation=None):
         if generation is not None and generation != self._vehicle_generation:
             return
-        self._set_vehicle_light(False)
+        self._remember_vehicle_link("offline")
         self.lbl_vehicle_status.setText("全車狀態：連線中斷")
+        self._set_status_light(self.lbl_vehicle_light, False, "車子連線異常")
 
-    def _set_vehicle_light(self, is_ok):
-        if self._vehicle_ok is not None and self._vehicle_ok != is_ok:
-            self.log("車子連線已恢復" if is_ok else "車子連線中斷")
-        elif self._vehicle_ok is None and not is_ok:
-            self.log("車子連線中斷")
-        self._vehicle_ok = is_ok
-        self._set_status_light(
-            self.lbl_vehicle_light,
-            is_ok,
-            "車子連線正常" if is_ok else "車子連線異常",
-        )
+    def _apply_vehicle_unavailable(self, generation=None):
+        if generation is not None and generation != self._vehicle_generation:
+            return
+        self._remember_vehicle_link("unavailable")
+        self.lbl_vehicle_status.setText("全車狀態：無法取得")
+        self._set_status_light(self.lbl_vehicle_light, False, "中央台未回報")
+
+    def _remember_vehicle_link(self, state):
+        previous = getattr(self, "_vehicle_link_state", None)
+        if previous != state:
+            if state == "ok" and previous in ("offline", "unavailable"):
+                self.log("車子連線已恢復")
+            elif state == "offline" and previous != "offline":
+                self.log("車子連線中斷")
+            elif state == "unavailable" and previous is not None:
+                self.log("尚未取得中央台的車子狀態")
+            self._vehicle_link_state = state
+        self._vehicle_ok = state == "ok"
 
 
     # 寫內外環防呆 function 

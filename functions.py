@@ -62,25 +62,6 @@ def get_auth_headers():
         "Accept": "application/json"
     }
 
-# 手術室畫面用：只讀一次狀態，3 秒逾時。不給中央台的 0.3 秒輪詢用。
-DESKTOP_VEHICLE_TIMEOUT_SECONDS = 3
-
-
-def fetch_vehicle_status_brief(timeout=DESKTOP_VEHICLE_TIMEOUT_SECONDS, mir_ip=None):
-    ip = mir_ip or MIR_IP
-    url = f"{ip}/api/v2.0.0/status"
-    response = requests.get(url, headers=get_auth_headers(), timeout=timeout)
-    if response.status_code != 200:
-        raise Exception(f"API error: {response.status_code}")
-    data = response.json()
-    if not isinstance(data, dict):
-        raise Exception("MiR status 不是物件")
-    return {
-        "state_text": str(data.get("state_text") or ""),
-        "mission_text": str(data.get("mission_text") or ""),
-    }
-
-
 # 確認MiR API 連線確認狀態 
 def check_api_status():
     try:

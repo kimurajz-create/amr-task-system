@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 
 from desktop_TaskDBManager import (
     TaskDBManager,
+    interpret_vehicle_snapshot,
     should_request_ring_reset,
 )
 
@@ -15,6 +16,33 @@ class OuterCancelResetDecisionTests(unittest.TestCase):
         self.assertFalse(should_request_ring_reset("Pending", "內環"))
         self.assertFalse(should_request_ring_reset("Completed", "外環"))
         self.assertFalse(should_request_ring_reset("Executing", "其他"))
+
+    def test_fresh_central_snapshot_keeps_the_vehicle_text(self):
+        report = interpret_vehicle_snapshot(
+            {
+                "connected": True,
+                "state_text": "Executing",
+                "mission_text": "Waiting for new missions...",
+                "age_seconds": 2,
+            }
+        )
+
+        self.assertTrue(report["fresh"])
+        self.assertTrue(report["connected"])
+        self.assertEqual("Executing", report["state_text"])
+
+    def test_stale_or_missing_snapshot_is_not_fresh(self):
+        self.assertFalse(interpret_vehicle_snapshot(None)["fresh"])
+        self.assertFalse(interpret_vehicle_snapshot({"age_seconds": 16, "connected": True})["fresh"])
+        self.assertFalse(interpret_vehicle_snapshot({"connected": True})["fresh"])
+
+    def test_central_disconnect_stays_fresh_but_not_connected(self):
+        report = interpret_vehicle_snapshot(
+            {"connected": False, "state_text": "", "mission_text": "", "age_seconds": 1}
+        )
+
+        self.assertTrue(report["fresh"])
+        self.assertFalse(report["connected"])
 
     def test_room_heartbeat_stays_on_the_database_manager(self):
         self.assertTrue(callable(TaskDBManager.update_room_heartbeat))
