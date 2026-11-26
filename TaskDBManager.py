@@ -1,3 +1,5 @@
+import time
+
 import psycopg2
 from datetime import datetime, timedelta
 from psycopg2.extras import execute_values
@@ -29,6 +31,7 @@ class TaskDBManager:
             self.conn = psycopg2.connect(**self._connect_kwargs())
             print("✅ 成功連線到 PostgreSQL 任務資料庫。")
             self.ensure_reset_request_table()
+            self.ensure_vehicle_status_snapshot_table()
             return True
         except Exception as e:
             print(f"❌ 連線失敗: {e}")
@@ -774,6 +777,48 @@ class TaskDBManager:
         WHERE id = %s;
         """
         self._execute_query(query, (status, request_id), commit=True)
+
+    def ensure_vehicle_status_snapshot_table(self):
+        """手術室只讀這一列。中央台把已經問到的車子狀態寫在這裡。"""
+        query = """
+        CREATE TABLE IF NOT EXISTS vehicle_status_snapshot (
+            id SMALLINT PRIMARY KEY,
+            connected BOOLEAN NOT NULL,
+            state_text TEXT,
+            mission_text TEXT,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        """
+        self._execute_query(query, commit=True)
+
+    def publish_vehicle_status_snapshot(
+        self, connected, state_text, mission_text, min_interval_seconds=2
+    ):
+        """同一狀態最多 2 秒寫一次；連線結果改變時立刻寫，讓手術室讀到。"""
+        payload = (bool(connected), str(state_text or ""), str(mission_text or ""))
+        now = time.monotonic()
+        cache = getattr(self, "_vehicle_snapshot_cache", None)
+        if (
+            cache
+            and cache["payload"] == payload
+            and now - cache["at"] < min_interval_seconds
+        ):
+            return False
+        self.ensure_vehicle_status_snapshot_table()
+        query = """
+        INSERT INTO vehicle_status_snapshot (
+            id, connected, state_text, mission_text, updated_at
+        )
+        VALUES (1, %s, %s, %s, NOW())
+        ON CONFLICT (id) DO UPDATE SET
+            connected = EXCLUDED.connected,
+            state_text = EXCLUDED.state_text,
+            mission_text = EXCLUDED.mission_text,
+            updated_at = NOW();
+        """
+        self._execute_query(query, payload, commit=True)
+        self._vehicle_snapshot_cache = {"payload": payload, "at": now}
+        return True
 
 
     #-------------------------------------房間心跳監控系列---------------------------------------------#
