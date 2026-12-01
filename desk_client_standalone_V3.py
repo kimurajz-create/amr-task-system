@@ -1238,9 +1238,47 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         worker_mission.start()
 
+_SINGLE_INSTANCE_HANDLE = None
+OPERATING_ROOM_INSTANCE_MUTEX = r"Local\AMR_Task_System_OperatingRoom"
+
+
+def acquire_single_instance(mutex_name):
+    """佔住這支程式的鎖。已經有同一支在跑時回傳 False。"""
+    global _SINGLE_INSTANCE_HANDLE
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    from ctypes import wintypes
+
+    ERROR_ALREADY_EXISTS = 183
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.argtypes = (wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR)
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.CreateMutexW(None, False, mutex_name)
+    if not handle:
+        return True
+    if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
+        kernel32.CloseHandle(handle)
+        return False
+    _SINGLE_INSTANCE_HANDLE = handle
+    return True
+
+
+def refuse_duplicate_instance(message):
+    app = QApplication.instance() or QApplication(sys.argv)
+    QMessageBox.warning(None, "程式已在執行中", message)
+    sys.exit(0)
+
+
 if __name__ == "__main__":
 
     import sys
+
+    if not acquire_single_instance(OPERATING_ROOM_INSTANCE_MUTEX):
+        refuse_duplicate_instance("手術室軟體已經在執行，請勿重複開啟。")
 
     app = QApplication(sys.argv)
     # message box title 也能是深色
