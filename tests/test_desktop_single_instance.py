@@ -41,6 +41,22 @@ class DesktopSingleInstanceTests(unittest.TestCase):
         self.assertEqual(7, desk._SINGLE_INSTANCE_HANDLE)
         kernel32.CloseHandle.assert_not_called()
 
+    def test_duplicate_warning_does_not_build_a_qt_application(self):
+        user32 = MagicMock()
+
+        with patch("ctypes.WinDLL", return_value=user32), patch.object(
+            desk.os, "_exit"
+        ) as exit_process:
+            desk.refuse_duplicate_instance("手術室軟體已經在執行，請勿重複開啟。")
+
+        user32.MessageBoxW.assert_called_once_with(
+            None,
+            "手術室軟體已經在執行，請勿重複開啟。",
+            "程式已在執行中",
+            0x00050030,
+        )
+        exit_process.assert_called_once_with(0)
+
 
 if __name__ == "__main__":
     unittest.main()
