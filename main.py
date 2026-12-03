@@ -4695,9 +4695,28 @@ def acquire_single_instance(mutex_name):
 
 
 def refuse_duplicate_instance(message):
-    app = QApplication.instance() or QApplication(sys.argv)
-    QMessageBox.warning(None, "程式已在執行中", message)
-    sys.exit(0)
+    """第二個程式只用 Windows 訊息框提示，不建立 Qt，避免結束時把已開啟的視窗卡死。"""
+    import ctypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.MessageBoxW.argtypes = (
+        ctypes.c_void_p,
+        ctypes.c_wchar_p,
+        ctypes.c_wchar_p,
+        ctypes.c_uint,
+    )
+    user32.MessageBoxW.restype = ctypes.c_int
+    mb_ok = 0x00000000
+    mb_iconwarning = 0x00000030
+    mb_setforeground = 0x00010000
+    mb_topmost = 0x00040000
+    user32.MessageBoxW(
+        None,
+        message,
+        "程式已在執行中",
+        mb_ok | mb_iconwarning | mb_setforeground | mb_topmost,
+    )
+    os._exit(0)
 
 
 if __name__ == "__main__":

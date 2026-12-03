@@ -41,6 +41,22 @@ class SingleInstanceTests(unittest.TestCase):
             None, False, r"Local\AMR_Task_System_OuterRing"
         )
 
+    def test_duplicate_warning_does_not_build_a_qt_application(self):
+        user32 = MagicMock()
+
+        with patch("ctypes.WinDLL", return_value=user32), patch.object(
+            main.os, "_exit"
+        ) as exit_process:
+            main.refuse_duplicate_instance("內環機器人控制軟體已經在執行，請勿重複開啟。")
+
+        user32.MessageBoxW.assert_called_once_with(
+            None,
+            "內環機器人控制軟體已經在執行，請勿重複開啟。",
+            "程式已在執行中",
+            0x00050030,
+        )
+        exit_process.assert_called_once_with(0)
+
 
 if __name__ == "__main__":
     unittest.main()
