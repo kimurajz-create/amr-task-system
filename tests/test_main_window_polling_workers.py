@@ -13,7 +13,7 @@ class _SignalRecorder:
     def __init__(self):
         self.callbacks = []
 
-    def connect(self, callback):
+    def connect(self, callback, connection_type=None):
         self.callbacks.append(callback)
 
 
@@ -21,12 +21,17 @@ class _WorkerRecorder:
     def __init__(self, func, *args):
         self.func = func
         self.args = args
+        self.succeeded = _SignalRecorder()
         self.finished = _SignalRecorder()
         self.error = _SignalRecorder()
         self.started = False
+        self.deleted = False
 
     def start(self):
         self.started = True
+
+    def deleteLater(self):
+        self.deleted = True
 
 
 class _FakeResponse:
@@ -80,6 +85,16 @@ class MainWindowPollingWorkerTests(unittest.TestCase):
         self.assertTrue(created_workers[0].started)
         self.assertTrue(fake.worker_job_busy["mir_info"])
         self.assertEqual(1, len(fake.workers))
+        worker = created_workers[0]
+        self.assertEqual(1, len(worker.succeeded.callbacks))
+        self.assertEqual(1, len(worker.finished.callbacks))
+        worker.succeeded.callbacks[0]({"ok": True})
+        self.assertFalse(worker.deleted)
+        self.assertTrue(fake.worker_job_busy["mir_info"])
+        worker.finished.callbacks[0]()
+        self.assertTrue(worker.deleted)
+        self.assertFalse(fake.worker_job_busy["mir_info"])
+        self.assertEqual([], fake.workers)
 
     def test_schedule_mir_info_refresh_uses_background_worker_job(self):
         recorded = []
