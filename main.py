@@ -966,11 +966,14 @@ class DBWorker(QThread):
     - args：函式參數
 
     回傳：
-    - finished.emit(result)
+    - succeeded.emit(result)
     - error.emit(error_message)
+
+    不使用 finished 這個名字。QThread.finished 要留給「執行緒已結束」，
+    清理時才能安全 deleteLater。
     """
 
-    finished = Signal(object)
+    succeeded = Signal(object)
     error = Signal(str)
 
     def __init__(self, func, *args):
@@ -981,7 +984,7 @@ class DBWorker(QThread):
     def run(self):
         try:
             result = self.func(*self.args)
-            self.finished.emit(result)
+            self.succeeded.emit(result)
         except Exception as e:
             self.error.emit(str(e))
 
@@ -2786,15 +2789,17 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.active_workers += 1 # ⭐ 記錄目前有幾個 worker 在跑
 
         # ===== 成功 / 失敗 callback =====
-        worker.finished.connect(success_cb)
+        worker.succeeded.connect(success_cb)
         worker.error.connect(error_cb)
 
         # ⭐ 防止 thread 被 Python 回收（超重要）
         self.workers.append(worker)
 
-        # ===== 收尾（不論成功或失敗都會清理）=====
-        worker.finished.connect(lambda: self._cleanup_poll_worker(worker))
-        worker.error.connect(lambda: self._cleanup_poll_worker(worker))
+        # 執行緒真正結束後才刪除，避免畫面執行緒卡在還在跑的 QThread 裡。
+        worker.finished.connect(
+            lambda worker=worker: self._cleanup_poll_worker(worker),
+            Qt.QueuedConnection,
+        )
 
         worker.start() # ⭐ 啟動 thread
 
@@ -2804,14 +2809,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         worker = DBWorker(func)
         self.worker_job_busy[job_name] = True
-        worker.finished.connect(success_cb)
+        worker.succeeded.connect(success_cb)
         worker.error.connect(error_cb)
         self.workers.append(worker)
         worker.finished.connect(
-            lambda *_: self._cleanup_worker_job(job_name, worker)
-        )
-        worker.error.connect(
-            lambda *_: self._cleanup_worker_job(job_name, worker)
+            lambda worker=worker: self._cleanup_worker_job(job_name, worker),
+            Qt.QueuedConnection,
         )
         worker.start()
         return True
