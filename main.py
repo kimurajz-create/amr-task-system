@@ -1642,9 +1642,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.is_low_battery_notified = False
         self.notified_task_results = set()
         self.mir_status_poll_disconnected = False
-        # 連線燈邊緣偵測：None=尚未建立基準，之後只在綠↔紅切換時寫 log
+        # 連線燈邊緣偵測：None=尚未建立基準。不滿 5 秒的閃紅不寫檔。
         self._connection_log_connected = None
         self._connection_disconnect_at = None
+        self._connection_disconnect_note = ""
+        self._connection_disconnect_logged = False
+        self._connection_log_timer = QTimer(self)
+        self._connection_log_timer.setSingleShot(True)
+        self._connection_log_timer.timeout.connect(
+            self._commit_connection_disconnect_log
+        )
         # 控車按鈕：依連線狀態啟用；斷線 debounce 避免閃斷狂閃
         self._vehicle_controls_online = True
         self._pending_vehicle_controls_online = True
@@ -2562,9 +2569,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         log_dir.mkdir(parents=True, exist_ok=True)
         return log_dir / "mir_connection.log"
 
-    def _append_connection_log(self, event, note=""):
-        now = datetime.now()
-        stamp = now.strftime("%Y-%m-%d %H:%M:%S")
+    def _append_connection_log(self, event, note="", when=None):
+        stamp = (when or datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
         line = f"{stamp}  {event}"
         if note:
             line = f"{line}  {note}"
@@ -2578,39 +2584,69 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             print(f"[connection-log] write failed: {exc}")
 
     def _record_connection_status_transition(self, connected):
-        """只在連線狀態邊緣（綠↔紅）寫 log，避免輪詢刷檔。"""
+        """綠↔紅才計時。斷線持續超過 5 秒才寫檔，短於 5 秒的閃紅不留。"""
+        if not hasattr(self, "_connection_log_timer"):
+            return
+        connected = bool(connected)
         previous = getattr(self, "_connection_log_connected", None)
         if previous is None:
-            self._connection_log_connected = bool(connected)
+            self._connection_log_connected = connected
             if not connected:
-                self._connection_disconnect_at = datetime.now()
-                self._append_connection_log("DISCONNECT", "note=initial_offline")
+                self._begin_connection_disconnect_log("note=initial_offline")
             return
 
         if previous and not connected:
-            self._connection_disconnect_at = datetime.now()
-            self._append_connection_log("DISCONNECT")
             self._connection_log_connected = False
+            self._begin_connection_disconnect_log("")
             return
 
         if (not previous) and connected:
-            duration_sec = None
-            if self._connection_disconnect_at is not None:
-                duration_sec = max(
-                    0,
-                    int((datetime.now() - self._connection_disconnect_at).total_seconds()),
-                )
-            note = (
-                f"duration_sec={duration_sec}"
-                if duration_sec is not None
-                else "duration_sec=unknown"
-            )
-            self._append_connection_log("RECONNECT", note)
-            self._connection_disconnect_at = None
             self._connection_log_connected = True
+            self._finish_connection_disconnect_log()
             return
 
-        self._connection_log_connected = bool(connected)
+        self._connection_log_connected = connected
+
+    def _begin_connection_disconnect_log(self, note):
+        """開始計時。已經在等或已經寫過這段斷線時，不重新計時。"""
+        timer = self._connection_log_timer
+        if timer.isActive() or self._connection_disconnect_logged:
+            return
+        self._connection_disconnect_at = datetime.now()
+        self._connection_disconnect_note = note
+        self._connection_disconnect_logged = False
+        timer.start(5000)
+
+    def _commit_connection_disconnect_log(self):
+        """滿 5 秒仍離線才寫 DISCONNECT，時間記實際變紅的那一刻。"""
+        if self._connection_log_connected is not False:
+            return
+        if self._connection_disconnect_logged:
+            return
+        self._connection_disconnect_logged = True
+        when = self._connection_disconnect_at or datetime.now()
+        note = getattr(self, "_connection_disconnect_note", "") or ""
+        self._append_connection_log("DISCONNECT", note, when=when)
+
+    def _finish_connection_disconnect_log(self):
+        """恢復連線。未滿 5 秒的斷線直接丟掉；已寫過的補上 RECONNECT。"""
+        timer = self._connection_log_timer
+        if timer.isActive():
+            timer.stop()
+        if not self._connection_disconnect_logged:
+            self._connection_disconnect_at = None
+            self._connection_disconnect_note = ""
+            return
+        duration_sec = 0
+        if self._connection_disconnect_at is not None:
+            duration_sec = max(
+                0,
+                int((datetime.now() - self._connection_disconnect_at).total_seconds()),
+            )
+        self._append_connection_log("RECONNECT", f"duration_sec={duration_sec}")
+        self._connection_disconnect_at = None
+        self._connection_disconnect_note = ""
+        self._connection_disconnect_logged = False
 
     def on_connection_log_clicked(self):
         """開啟現有連線紀錄，或匯出副本。"""
@@ -2622,7 +2658,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         box.setWindowTitle("連線紀錄")
         box.setText(
             f"紀錄檔：\n{path}\n\n"
-            "同一檔會累積本次 App 期間所有斷線／恢復。"
+            "同一檔只留下超過 5 秒的斷線與恢復。"
         )
         open_btn = box.addButton("開啟", QMessageBox.AcceptRole)
         export_btn = box.addButton("匯出", QMessageBox.ActionRole)
